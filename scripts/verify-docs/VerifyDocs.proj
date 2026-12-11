@@ -38,9 +38,10 @@
     <Error Condition="!Exists('$(Sts2Dll)')"
            Text="找不到 sts2.dll：$(Sts2Dll)。本机没装游戏时用 -p:Sts2Path=&lt;安装目录&gt; 或 -p:Sts2DataDir=&lt;目录&gt; 指定。" />
 
-    <!-- 1) 示例仓库真编译 -->
+    <!-- 1) 示例仓库真编译。必须把 Sts2DataDir 透传进去：CI 上没有游戏安装，
+         示例仓库自己的路径探测会失败（本地有游戏时探测才命中）。 -->
     <Message Text="[1/4] dotnet build (sts2-mod-examples)" Importance="high" />
-    <Exec Command="dotnet build Sts2ModExamples.csproj -c Release"
+    <Exec Command="dotnet build Sts2ModExamples.csproj -c Release -p:Sts2DataDir=&quot;$(Sts2DataDir)&quot;"
           WorkingDirectory="$(ExamplesDir)" />
 
     <!-- 2) API 白名单（GBK 控制台打 ✅ 会崩，强制 utf-8） -->
