@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    文档验收用的元数据 dump 工具（不是游戏 mod，不引用 sts2.dll）：
+    只读 PE 元数据，把 sts2.dll 里的类型/方法/字段/属性名导成文本，
+    供 scripts/verify_docs.py 生成 doc-api-check 需要的 API 名单。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ApiDump</AssemblyName>
+    <RootNamespace>ApiDump</RootNamespace>
+  </PropertyGroup>
+</Project>
