@@ -90,6 +90,31 @@ await DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this)
 - 命名空间（编译器只报 CS0246、不告诉你该 using 哪个）：`CardGeneratedEntry` 在 `MegaCrit.Sts2.Core.Combat.History.Entries`，`Burn` 在 `MegaCrit.Sts2.Core.Models.Cards`，`CombatManager` 在 `MegaCrit.Sts2.Core.Combat`；可编译版见示例 `Cards/ExampleHistoryScaledCard.cs`（`dotnet build` 通过，CI 真编译验证）
 - 历史只增不减，卡面上的 `{CalculatedDamage:diff()}` 会随历史变大，通常配合 `{InCombat:…|}` 只在战斗内显示（见 [card-localization.md](card-localization.md)）
 
+## 自身为目标的 Power 变量（v3.4.9）
+
+卡「目标是敌人、但实际把 Power 加到自己身上」时，`PowerVar` 的预览默认拿的是**敌人**当目标，数值会算错。v3.4.9 起 BaseLib 加了 `SelfPowerVar<T>`（`where T : PowerModel`），只在预览时把目标换成出牌者：
+
+```csharp
+// BaseLib 的写法（源码 Cards/Variables/SelfPowerVar.cs）
+public class SelfPowerVar<T> : PowerVar<T> where T : PowerModel
+{
+    public SelfPowerVar(decimal powerAmount) : base(typeof(T).Name, powerAmount) { }
+    public SelfPowerVar(string name, decimal powerAmount) : base(name, powerAmount) { }
+
+    public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode,
+        Creature? target, bool runGlobalHooks)
+        => base.UpdateCardPreview(card, previewMode, card.Owner.Creature, runGlobalHooks);
+}
+```
+
+纯原生没有 `PowerVar`，等价做法是自己写 `CalculatedVar` 子类，在 `WithMultiplier` 里忽略传入的 `target`、改用 `card.Owner.Creature`：
+
+```csharp
+new CalculatedVar("Strength").WithMultiplier((card, _) => CalcStrength(card.Owner.Creature));
+```
+
+要点：只有**预览**受影响，实际结算仍由 `OnPlay` 里的 `PowerCmd.Apply` 决定目标；别把「预览对吗」和「真的加给谁」混为一谈。
+
 ## 参见
 
 - [card-advanced.md](card-advanced.md) — 链式辅助方法、注册、肖像、本地化

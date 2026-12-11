@@ -28,6 +28,7 @@
 | 宝箱不显示 | 检查 `ChestSpineSkinName*` 与 `ChestSpineResourcePath` |
 | 房间数量不对 | 重写 `BaseNumberOfRooms` |
 | 先古之民不出现 | 在 `AllAncients` 中添加 |
+| 非原生 Act 编号（Index 不是 0/1/2）时 `AllAncients` 自动生成抛异常 | 显式覆写 `AllAncients`；异常原文：`Unable to auto-generate AllAncients for act index {Index} for class [{GetType().FullName}]; override AllAncients for acts with a non-basegame act number.` |
 | 缺抽象成员报错 | 必填：`Index`/`IsDefault`/`Map*Color`/`BgMusicOptions`/`ChestSpine*`/`BossDiscoveryOrder`/`AllAncients`/`GenerateAllEncounters` |
 
 ---

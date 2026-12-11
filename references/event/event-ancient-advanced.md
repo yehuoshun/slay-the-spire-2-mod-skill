@@ -46,6 +46,18 @@ protected override async Task BeforeEventStarted(bool isPreFinished)
 
 **③ 带 modifier 的局不生成自定义先古。** 生成房间时若 `CurrentGeneratingRunState.State?.Modifiers.Count > 0` 且 `act.Index == 0`，直接放弃注入——自定难度/词条的局里 Act 1 先古池是别人管的，硬塞会打架。
 
+**③补：Blitz 模式也要跳过（v3.4.9）。** Blitz 模式（`GameMode` 枚举里的第 5 个值）同样接管 Act 1 的先古池，判断要一起写进去：
+
+```csharp
+// Act 1 && (带 modifier 的局 || Blitz)
+if (__instance.Index == 0 &&
+    (CurrentGeneratingRunState.State?.Modifiers.Count > 0 ||
+     CurrentGeneratingRunState.State?.GameMode == (GameMode)5))
+    return;
+```
+
+用 `(GameMode)5` 而不是枚举名，是为了避免「引用了某个具体枚举值」在版本变动时直接编不过；代价是可读性差，务必像 BaseLib 一样加注释 `// Blitz, avoiding referencing specific enum value`。自己写时若能确认枚举名存在，优先用名字 + 兜底注释。
+
 **版本分档**：`GenerateRooms` 在 beta 与正式版有两个签名（尾部多一个 bool），跨版本补丁用 `DeclaredMethod("GenerateRooms", [typeof(Rng), typeof(UnlockState), typeof(bool)]) ?? DeclaredMethod(..., [typeof(Rng), typeof(UnlockState), typeof(bool), typeof(bool)])` 兜底。强制出场则在该方法的 Postfix 里，当 `RoomSet.HasAncient` 为真时按 `ShouldForceSpawn(act, rngChosenAncient)` 覆盖 `roomSet.Ancient`。
 
 **1-based 编号**：`ActModel.Index` 是从 0 开始的地图索引，写「第几章」判断用 `actModel.Index >= 0 ? actModel.Index + 1 : actModel.Index`。

@@ -91,6 +91,28 @@ public class MyRelic : RelicModel { ... }
 
 > [Pool] 标在抽象基类上，子类继承自动进池 → [design-patterns-pooling.md](design-patterns-pooling.md)
 
+### 想要「只有原生内容」时：ReversePatch 取原始结果（v3.4.9）
+
+自己打了 `ModelDb.AllCharacters` 之类 getter 的 Postfix 之后，同一段逻辑里再想遍历「纯原生」内容就麻烦了。BaseLib 的做法是给同一 getter 加 `[HarmonyReversePatch]`，把原生方法体复制成一个普通静态方法：
+
+```csharp
+[HarmonyPatch]
+public static class BaseContent
+{
+    [HarmonyPatch(typeof(ModelDb), nameof(ModelDb.AllCharacters), MethodType.Getter)]
+    [HarmonyReversePatch]
+    public static IEnumerable<CharacterModel> BaseCharacters()
+        => [ModelDb.Character<Ironclad>(), ModelDb.Character<Silent>(),
+            ModelDb.Character<Regent>(), ModelDb.Character<Necrobinder>(),
+            ModelDb.Character<Defect>()];   // 兜底方法体永不执行，但必须可编译
+}
+```
+
+- ReversePatch 调用的是**未被任何 Postfix 污染**的原生实现，与正向 Postfix 共存不冲突。
+- 方法体只是为了让编译器满足返回类型，写错也无所谓（不执行），但别写会让人误解的「真逻辑」。
+- 典型用途：图鉴过滤器排序、统计「原生池」数量、只遍历原生角色的 UI。
+- 纯原生同样只依赖 HarmonyLib，不需要任何第三方库；完整例子见 [character-advanced.md](../character/character-advanced.md)。
+
 ---
 
 > 链式辅助方法（转译 Builder）→ [design-patterns-builder.md](design-patterns-builder.md)

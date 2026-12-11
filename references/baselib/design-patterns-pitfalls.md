@@ -43,3 +43,14 @@
 | 全局命名空间的 config 类前缀为空串，`prefix[..^1]` 抛 `ArgumentOutOfRangeException` 打死整个设置界面 | 先判 `prefix.Length > 0 && prefix[^1] == 分隔符`，再逐级回退 根命名空间 → 程序集名 → "Unknown mod name" |
 | 存档引用了已卸载 mod 的模型，`GetById<T>` 抛异常毁掉整份存档读取 | 用 `GetByIdOrNull<T>(id) as T`，单条丢弃 + Warn；没有占位模型的类型（如 CardModifier）只能丢 |
 | 泛型互操作对非泛型方法 `MakeGenericMethod`，直接炸 | 先 `!target.IsGenericMethodDefinition` 跳过，再比对泛型参数个数 |
+
+### 韧性写法清单（v3.4.9 增量）
+
+| 故障 | 写法 |
+|---|---|
+| async 状态机字段名被编译器改写（`<x>5__2`），硬编码名字一升级就断 | `TryFindStateMachineField`：先按 `<原名>` 前缀/全等匹配，再 Contains 兜底，失败返回 false 由调用方决定跳过还是报错 |
+| 非静态 async 方法的 `this` 取不到，报一个看不懂的 null 异常 | 参数名固定写 `__instance`；包装层会先判 `!IsStatic && 参数类型 == DeclaringType`，给出明确错误信息 |
+| 游戏签名加了一个参数（`bool silent`、`Node owner`），mod 直接 MissingMethod | 兼容包装：主签名 + 索引数组，找不到再按 fallback 签名（去掉新参数）重试，见 [design-patterns-compat.md](design-patterns-compat.md) |
+| 卡「目标是敌人、实际加 Power 给自己」，预览数值算错 | 预览时把 target 换成 `card.Owner.Creature`（`SelfPowerVar` 思路），见 [card-variables.md](../card/card-variables.md) |
+| Act 1 自定义先古在 Blitz 模式里乱入 | 注入前判 `Index == 0 && (Modifiers.Count > 0 || GameMode == (GameMode)5)` 直接 return，见 [event-ancient-advanced.md](../event/event-ancient-advanced.md) |
+| mod 多到设置界面翻不动 | 列表上方加过滤框：大小写不敏感包含匹配、重建按钮、焦点接力、Esc 先清文字，见 [settings-attributes.md](../settings/settings-attributes.md) |

@@ -75,9 +75,11 @@ public class MyAct : ActModel
 | `ChestSpineSkinNameNormal` / `ChestSpineSkinNameStroke` / `ChestOpenSfx` | `public abstract string` | 宝箱皮肤/音效 |
 | `BossDiscoveryOrder` | `public abstract IEnumerable<EncounterModel>` | Boss 首次出现顺序 |
 | `BaseNumberOfRooms` | `protected abstract int` | 基础房间数量 |
-| `AllAncients` | `public abstract IEnumerable<AncientEventModel>` | 先古之民 |
+| `AllAncients` | `public abstract IEnumerable<AncientEventModel>` | 先古之民（非原生 Act 编号必须显式覆写，见下） |
 | `GenerateAllEncounters()` | `public abstract IEnumerable<EncounterModel>` | 遭遇 |
 | `ChestSpineResourcePath` | `public virtual string` | 宝箱 Spine 资源（有默认） |
 
 > 地图背景/休息处背景（`MapTopBgPath`/`MapMidBgPath`/`MapBotBgPath`/`RestSiteBackgroundPath`）是**命名约定自动生成**（非 virtual），把资源放到 `packed/map/map_bgs/<id小写>/` 即可，无需写代码。
+
+> **`AllAncients` 的自动生成只认原生 Act 编号**（BaseLib v3.4.9）：`CustomActModel` 按 `Index` 去原生 Act 表里找先古，找不到就抛 `Unable to auto-generate AllAncients for act index {Index} for class [{GetType().FullName}]; override AllAncients for acts with a non-basegame act number.`。自定义 Act 用 `Index >= 3` 时**必须自己覆写** `AllAncients`（返回空集合也行），别指望自动生成。
 
