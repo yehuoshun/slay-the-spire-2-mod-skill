@@ -34,6 +34,8 @@ git diff --no-index snapshot-0.3.165.txt dump.txt
 `snapshot-0.3.165.txt` = 2026-11-20 对工坊包 `3786611028`（`version 0.3.165`，7,349,248 字节）的实测输出，205 行。
 上游 bump 版本后重跑一次、diff，就能一眼看出哪些 API 面涨了版本、哪些成员增删——比重新读 wiki 可靠。
 
+> 2026-12-12 复核：本机工坊包仍是 `0.3.165`（游戏本体 v0.113.1），重跑探针与快照**无差异**，快照仍有效。同日的文档跟进到上游 `6518a31`（v0.3.174）源码——该版本 `ComponentRuntimeApi` 已从 v1 涨到 **v2**（`ChaosMode/ComponentRuntimeApi.cs:104`），但这份快照来自旧 DLL，仍显示 v1。等工坊更新到 0.3.174 后重跑并另存 `snapshot-0.3.174.txt`，再逐条核对文档。
+
 ## 已知边界
 
 - 只列 **public static** 面（`ApiVersion` 是 `const int`，出现在 `## ApiVersion matrix`）。实例成员、internal、非公开面不在内。

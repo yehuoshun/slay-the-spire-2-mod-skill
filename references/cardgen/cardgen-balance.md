@@ -1,6 +1,6 @@
 # 平衡模型（效果货币 / 触发频率 / 预算包络）
 
-> AutoAnthony BALANCE_MODEL.md + 源码核对（`ChaosCardGenerator/EffectBalanceModel.cs`、`SelfCostReductionValuation.cs`、`GenerationTuning.cs`，版本 v0.3.165 / STS2 0.113.x）。刻意近似模型，用于随机组装，不是「原版已被精确求解」的断言。**写卡/评估卡强度时可直接借用这套货币**。
+> AutoAnthony BALANCE_MODEL.md + 源码核对（`ChaosCardGenerator/EffectBalanceModel.cs`、`FoolComponentDefinitions.cs`、`SelfCostReductionValuation.cs`、`PercentageValueTuning.cs`，版本 v0.3.174 / STS2 0.114.x，上游提交 `6518a31`）。刻意近似模型，用于随机组装，不是「原版已被精确求解」的断言。**写卡/评估卡强度时可直接借用这套货币**。
 
 ---
 
@@ -25,7 +25,7 @@
 | 自减 1 点本卡未来能量* | 7.00 | | 整手攻击减费至打出（减 1 费） | 28.00 |
 | 生成 1 张 Sadness（负面） | -1.50 | | 本卡变形为 Sadness（负面） | -1.50 |
 
-\* 自降费**不是**按组件独立定价：见 §七，它受「印刷基础能量封顶 + 多组件按比例分享」约束，700/每点只是 cap 前的单价。
+\* 自降费**不是**按组件独立定价：见 §六，它受「印刷基础能量封顶 + 多组件按比例分享」约束，700/每点只是 cap 前的单价。
 
 - 同费自复制：按最终卡上下文定价（可复用卡=负面≈加 1 张粘液；消耗卡=正好抵消 Exhaust 关键词溢价；免费可复用卡=6.00（Anger 参照）；Power 上=20.00 大引擎且稀有度加权降频）
 - 唯一规则/修饰符/代理按来源卡的能量费、星费、稀有度、正面条款数继承原生强度先验
@@ -51,19 +51,47 @@
 | 手中无攻击 | 30% | 155% |
 | 手牌为空 | 16% | 155% |
 | 抽牌堆空（Grand Finale） | 8% | 220% + 专属高价值变体偏置 |
-| 获得 1 个旋律（melody_gained） | 2.00 | 52% |
-| 获得 Wah/Cho | 0.60 | 75% |
+| 获得 1 个旋律（melody_gained） | 2.00（持续 Power 生命期封顶 6 次） | 52% |
+| 获得 Wah/Cho/Ki 任一旋律 | 0.60 | 75% |
 | 有 Ki 旋律 | 0.50 | 75% |
-| 同时有两种旋律 | 0.60 | 75% |
-| 集齐三种旋律（all_melodies_gained） | 0.20 | 155% |
+| 持有旋律子集条件（`melody_subset`） | 0.4 × `FoolMelodySubset.FrequencyMultiplier(mask)`：单旋律 0.40 / 双旋律 0.60 / 三旋律 0.80 | 75% |
+| 集齐三种旋律（all_melodies_gained） | 0.40 | 155% |
 | 有可用箭矢 / 本卡射出箭矢 | 0.70 | 34% |
-| 目标被本卡箭矢刺穿（`target_impaled`/`target_own_arrow`） | `FoolComponentDefinitions.ImpaledFrequency` | 60% |
-| 目标身上有箭矢（arrow_impaled） | 0.90 | 34% |
+| 目标被本卡箭矢刺穿（`target_impaled`/`target_own_arrow`） | `FoolComponentDefinitions.ImpaledFrequency` = 0.60 | 60% |
+| 目标身上有箭矢（arrow_impaled） | 0.60 | 34% |
 | 每回合首个被拔出的箭矢 | 0.50 | 52% |
 | 本回合下一个非小怪敌人死亡 | 0.10 | 155% |
-| 生成 Sadness / 本卡消耗 Sadness | 0.60 | 52% |
+| 生成 Sadness（sadness_generated） | 0.60 | 52% |
+| 本卡消耗 Sadness（sadness_exhausted_by_this_card） | 1.50 | 52% |
 
 > 一次性门槛给受控溢价而非字面反概率乘法；持续触发器按「每普通回合期望机会数」定价。
+>
+> 频率源码：`ChaosCardGenerator/EffectBalanceModel.cs:716`–`:754`（条件频率表）、`:2413`（`melody_gained` 的持续生命期封顶 6）。旋律子集频率 `0.4 × (1 + popcount(mask)) / 2` 来自 `FoolComponentDefinitions.cs:53` 与 `FoolComponentRules.cs:146`，所以单旋律掩码是 0.4、双旋律（如 Wah|Ki=5、Wah|Cho=3）是 0.6、三旋律（7）是 0.8。
+
+## 二·五、箭矢伤害与瞄准溢价（0.3.174 改法）
+
+射箭卡的伤害估值不再「每击都补 500 点瞄准」，而是**只给印刷的第一击计价，额外击中保留瞄准溢价**：
+
+```csharp
+// ChaosCardGenerator/FoolComponentDefinitions.cs:19-25
+ArrowAvailabilityValueMultiplier = 0.55      // 箭矢可用性折扣
+ExpectedAimForAdditionalArrowHits = 5        // 额外击中仍按 5 点瞄准估算
+AdditionalArrowHitScalingValue = ExpectedAimForAdditionalArrowHits * 100   // = 500
+ArrowDamageValue(printedDamageValue, hits) =
+    (printedDamageValue + AdditionalArrowHitScalingValue * Math.Max(0, hits - 1))
+    * ArrowAvailabilityValueMultiplier;
+```
+
+| 项 | 旧（0.3.165） | 新（0.3.174） |
+|---|---|---|
+| 单次箭矢伤害估值 | `(value + 500 × hits) × 0.55` | `(value + 500 × (hits − 1)) × 0.55` |
+| 第一击是否计入瞄准 | 是（每击 +500） | 否（只计印刷伤害） |
+| 额外击中 | 每击 +500 | 每击仍 +500（保留 Aim 溢价） |
+| 依据 | `EffectBalanceModel.cs`（旧 `value = (value + 500d * hits) * 0.55d`） | `EffectBalanceModel.cs:1751`–`:1759` |
+
+- 理由（源码注释 `EffectBalanceModel.cs:1755`–`:1756`）：射箭卡本身**不提供**瞄准，起始遗物一场只给一次，其它终极混乱角色可能完全没有；把第一击按「免费瞄准」记账会让 Rapid Shot 的 3×3 看起来偏弱、生成器在加免费缩放前就填满伤害槽。
+- 由同一价格反解抽样中心：`ArrowDamageSamplingCenter`（`FoolComponentDefinitions.cs:27`–`:49`）用 `(budget − ArrowDamageValue(rawValue, hits)) / (marginalValue × 0.55)` 反推印刷伤害，避免普通攻击数值几乎总是撞到箭矢下限、在最终预算修复时全部塌到最小值。
+- 联动组件共用这套折扣：`F:ExtraHitsPerMelody` 的每次额外击中在射箭时再加 `AdditionalArrowHitScalingValue`（`EffectBalanceModel.cs:1770`–`:1772`），`F:AimMultiplier` 的额外瞄准按 `ExpectedAimForAdditionalArrowHits` 计（`:1779`），两者都再乘 `arrowFactor = 0.55`（`:1766`）。
 
 ## 三、整卡预算包络（均衡模式）
 
@@ -111,7 +139,7 @@
   | 模板 | intrinsicCount | 含义 |
   |---|---:|---|
   | `F:CostPerMelody` | 1.5 | 愚者按旋律数减费，平均吃到 1.5 次 |
-  | `F:CostIfWahKi` | 0.6 | 只在 Wah+Ki 同时存在时生效，条件窄 |
+  | `F:CostIfWahKi` | 0.6 | 只在掩码匹配的旋律齐备时生效，条件窄；0.3.174 起不再硬编码，而是 `0.4 × FrequencyMultiplier(mask)`，默认 mask 5 仍是 0.6（见 §六·五.2） |
   | `NCR:SetCostZeroIfOstyAttacked` | 0.55 | 依赖敌方行为，不确定性高 |
   | `C:whileInCombat` / `C:whileInCombatSkillCostReduction` | 2.0 | 持续型，整场稳定吃到 2 次 |
   | 其它 | 1.0 | 默认单次 |
@@ -126,6 +154,54 @@
 - **手牌 token 计数**：`compact_hand_token_reference`（Joy/Sadness 等生成到手牌的 token）计数硬上限 3，抽样 1/2/3 = 80%/18%/2%（`NumericGenerationTuning.SampleCompactHandTokenCount`）。
 - **`CL:ForEachGoldThreshold` 的重复次数** = 携带金币 200 ÷ 阈值（`ExpectedCarriedGold`），执行取 `card.Owner.Gold / threshold`。
 - **Fool 能量先验**（印刷能量 0/1/2/3/4 的权重）：Common 3/15/2/0/0、Uncommon 6/20/8/1/0、Rare 与 Ancient 5/12/4/4/1（Coda 固定 6 费尾巴折进生成器 4 费上限）。
+
+## 六·五、v0.3.170–0.3.174 增量（F: 定价、旋律与金币口径）
+
+> 上游 `705dd61`（v0.3.165）→ `6518a31`（v0.3.174），用 `git diff` 与 grep 逐条核对。下表数值是**源码内部单位**（100 = 1 点单体伤害）；除以 100 就是本文货币表的读数（例如 950 → 9.50）。
+
+### 1. F: 定价表（旧值 → 新值）
+
+`ChaosCardGenerator/FoolComponentDefinitions.cs` 的 `BuiltInValue` 分支：
+
+| 模板 | 旧（0.3.165） | 新（0.3.174） | 新行号 |
+|---|---|---|---|
+| `F:ExhaustSadness` | 600 | **950** | `:124` |
+| `F:Dislodge` | 1 500 | **1 300** | `:130` |
+| `F:MelodyReplay` | `amount × 1 400` | **`amount × 2 400`** | `:134` |
+| `F:PlayMelodyCards` | `MelodyPlayValue(mask)` = `round(3 500 × 覆盖牌数 / Wah·Ki 基线牌数)` | **`2 300 × FrequencyMultiplier(mask)`**（mask 固定 5 → 3 450） | `:137` |
+| `F:TransformSadnessToCopy` | 无 | **`amount × 1 400`** | `:121` |
+| `F:TransformHandToTheShot` | 无 | **`amount × 1 300`** | `:122` |
+| `F:UpgradeRandomHand` | 无 | **`amount × 650`** | `:123` |
+| `F:DislodgeAll` | 无 | **`1 900`** | `:131` |
+| `F:ReplayWahCho` | 无 | **`amount × 1 200 × FrequencyMultiplier(mask)`** | `:135` |
+| `F:DamagePerChoKiCard` | 无 | **`amount × 400 × FrequencyMultiplier(mask)`**（mask 6 → ×0.6） | `:151` |
+
+- `MelodyPlayValue` 被删除：旧实现按愚者配方里 Wah/Ki 的覆盖率线性插值（3 500 为满值），新实现改成固定基数乘旋律子集频率，`PlayMelodyCards` 的掩码固定为 5（`FoolComponentRules.cs:139`）。中文评审据此记「打出手牌中的指定旋律牌值 2300／3450／4600」（单/双/三旋律，`docs/fool-component-review.zh-CN.md:89`）。
+- 「无」表示该模板在 0.3.165 的 `FoolComponentDefinitions.cs` 中不存在（`git show 705dd61:...` 逐个 `Select-String -SimpleMatch` 均为 0 命中）；它们是这一轮新增/重构的组件，不是调价。`F:MelodyReplay` 等仍在「仅为已有卡牌保留的契约」清单里（同文档 `:92` 起，`F:MelodyReplay` 在 `:101`）。
+- 百分比值（`ChaosCardGenerator/PercentageValueTuning.cs:43`–`:44`）：`honing` 150 → **115**、`serrated_arrows` 55 → **50**。中文评审说这是「以磨砺和锯齿箭矢校准百分比价值」（`docs/fool-component-review.zh-CN.md:90`）。
+
+### 2. 自降费口径：单价没变，次数先验改成按掩码推导
+
+- `ValuePerEnergy` **仍是 700**（`SelfCostReductionValuation.cs:7`），`Value(...)` 的三条分支与封顶逻辑没动（`:13`、`:19`）。
+- 变的只有 `F:CostIfWahKi` 的 `intrinsicCount`：旧的是硬编码 `0.6`，新的是 `FoolComponentDefinitions.MelodyConditionFrequency(FoolMelodySubset.Mask(operation))`（`SelfCostReductionValuation.cs:31`）。`F:CostIfWahKi` 的默认掩码是 5（`FoolComponentRules.cs:139`），`0.4 × 1.5 = 0.6`，**默认情况下数值恰好不变**；只有卡上带其它 `melody_mask` 结构槽时才会偏离。
+- 结论：文档里「700/每点未来能量」的写法可以保留，但要补一句「次数先验现在由旋律掩码推导，mask 5 时仍是 0.6」。
+
+### 3. 金币阈值：200 → 150
+
+- `ExpectedCarriedGold` 200 → **150**（`EffectBalanceModel.cs:44`），`CL:ForEachGoldThreshold` 的重复次数是 `ExpectedCarriedGold / threshold`（`:810`、`:932`）。
+- 同时 My Shinies 的阈值文本从「每 20 金币」改成「每 25 金币」（`Data/catalog_recipes.json:16843`–`:16846`），自检锚点从 10 次改成 6 次（`EffectBalanceModel.cs:2687`），整卡锚点 1 900 → **2 000**（`:3234`）。注释写的理由：1 费稀有牌，2 点伤害加 6 次期望额外击中，每次 25 金（`:43`）。
+
+### 4. 频率表的其它变化（`EffectBalanceModel.cs:716`–`:736`）
+
+| 条件键 | 旧 | 新 |
+|---|---:|---:|
+| `ki_melody_gained` | 无（只看 Wah/Cho） | 0.60（与 Wah/Cho 合并） |
+| `melody_subset` | 无（Wah|Ki 等按固定 0.6） | `0.4 × FrequencyMultiplier(mask)` = 0.4 / 0.6 / 0.8 |
+| `all_melodies_gained` | 0.20 | **0.40** |
+| `arrow_impaled` | 0.90 | **0.60** |
+| `sadness_exhausted_by_this_card` | 0.60（与生成 Sadness 共用一个键） | **1.50**（`sadness_generated` 仍 0.60） |
+
+`target_impaled` / `target_own_arrow` 仍用 `ImpaledFrequency = 0.60`，数值没变。这些改动和 F: 定价是同一轮「用一个统一的旋律/箭矢频率口径」的调整，中文评审对应「按旋律牌增伤以 4／6／8 张匹配牌估算」（`docs/fool-component-review.zh-CN.md:88`）。
 
 ## 七、对我们的启示（写卡时直接用）
 

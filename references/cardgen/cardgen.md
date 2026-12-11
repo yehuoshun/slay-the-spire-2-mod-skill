@@ -4,13 +4,15 @@
 > 写普通卡牌/遗物/角色 → **一律走 `card/`、`relic/`、`character/` 等主模块**，禁止调用本模块任何 API。
 > 本模块的 API（ComponentPackageApi/ComponentRuntimeApi/CardTinkeringApi 等）是 **AutoAnthony 自有生态契约**，仅在「开发 AutoAnthony 生态集成/随机卡池/卡牌编辑器」场景才可参考；其架构思想（本地化只是输出/冻结注册/概率与数值分离）可作设计借鉴，实现一律回到 sts2.dll 原生 API（硬规则 3）。
 
-> 来源：[mewcodex/AutoAnthony](https://github.com/mewcodex/AutoAnthony) v0.3.165（2026-11-16 跟进；初学版本 v0.3.147 / 78e6c9d；**2026-11-20 复核：上游 main 仍 = HEAD 705dd61，无新提交**，本轮转为拿源码快照校正既有文档），STS2 **0.113.x**，**本体纯原生**（只依赖 sts2.dll + GodotSharp + 0Harmony，LangVersion 12 / net9.0）。
+> 来源：[mewcodex/AutoAnthony](https://github.com/mewcodex/AutoAnthony) v0.3.174（2026-11-30 跟进 HEAD 6518a31；初学版本 v0.3.147 / 78e6c9d），STS2 **0.114.x**，**本体纯原生**（只依赖 sts2.dll + GodotSharp + 0Harmony，LangVersion 12 / net9.0）。
 
 ---
 
 ## 是什么
 
-把原版卡牌拆成可复用的 unit operation（组件），再按出现率+数值策略重新组装成新卡池的随机 mod（灵感来自以撒 DELETE THIS）。支持全部 **6 角色 + 无色**（v113 起含新角色愚者 Fool，共 7 池 606 槽），覆盖 v113 全部 **659 条**非多人卡拆解目录（**566 张**可精确物化执行，517 条组件契约 + 7 个原生关键词）。
+把原版卡牌拆成可复用的 unit operation（组件），再按出现率+数值策略重新组装成新卡池的随机 mod（灵感来自以撒 DELETE THIS）。支持全部 **6 角色 + 无色**（v113 起含新角色愚者 Fool，共 7 池 606 槽；in-game 槽位不变），覆盖 v114 全部 **660 条**非多人卡拆解目录（**567 张**可精确物化执行，组件契约 v0.114 初版 515 条、0.3.174 起 514 条 + 7 个原生关键词，愚者 Fool 源卡 85 张）。
+
+> 注：515 是 v0.114 初版（0.3.170，`bf5976f`）的组件契约数，也是上游 `COMPONENT_API.md:58` 与 `docs/game-v0.114-migration.md:34` 的口径；0.3.174（HEAD `6518a31`）起为 514（`ChaosCardGenerator/NativeReferenceCatalog.cs:103` 运行时断言 `NativeCardDecompositionApi.Components.Count == 514`，数据文件 `native_reference_components.json` 也是 514）。两版之间移除 7 条、新增 6 条（净 −1）：`melody_cho_or_ki` / `melody_wah_or_cho` 合并成两条 `melody_subset`，`damagepermelodycard` → `damageperchokicard`，`dislodgeall` 删除，`ki_verse` / `quietus` / `costifwahki` 是同义条目换了哈希后缀。
 
 ## 核心思想（五条，最值得抄）
 
@@ -31,8 +33,8 @@
 | 平衡模型 | [cardgen-balance.md](cardgen-balance.md) | 效果货币/价值表/触发频率/预算包络/稀缺缩放/自降费封顶 |
 | 愚者词条系统 | [cardgen-fool.md](cardgen-fool.md) | 旋律（Wah/Cho/Ki）机制、60 个 `F:` 契约 → 91 槽位、四层分层、API |
 | 愚者运行期 | [cardgen-fool-runtime.md](cardgen-fool-runtime.md) | 一张牌的完整链路、卡钩子 vs 复合 Power、`[SavedProperty]` 状态、限流器 |
-| v113 集成变更 | [cardgen-migration.md](cardgen-migration.md) | 0.3.147→0.3.165 的契约变更、自降费封顶、持久化铁律、目录规模 659/566 |
-| 回归与审计 | [cardgen-audit.md](cardgen-audit.md) | 三层门禁、20 个回归工程分工、digest/分配数微基准、「不测什么」的写法 |
+| v113→v114 集成变更 | [cardgen-migration.md](cardgen-migration.md) | 0.3.147→0.3.165 的契约变更、自降费封顶、持久化铁律、目录规模 660/567 |
+| 回归与审计 | [cardgen-audit.md](cardgen-audit.md) | 三层门禁、21 个回归工程分工、digest/分配数微基准、「不测什么」的写法 |
 
 ## 常见问题
 
