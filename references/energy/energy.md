@@ -28,3 +28,18 @@ BaseLib 提供了 `ICustomEnergyIconPool` 接口 + 两个 Patch 实现。**纯�
 | 大图标换了，文本图标没换 | 两个 Patch（`GetPath` + `TryEvaluateFormat`）都要写 |
 | 图标颜色不对 | 自定义图标不受 `EnergyColorName` 着色影响 |
 | 只影响自己的池 | 通过自定义分隔符编码 ModelId，只匹配自己的池 |
+
+---
+
+## 星资源（Star）与能量的区别
+
+除了能量，还有第二种出牌资源「星」：卡牌有 `StarCost`（卡面读 `card.GetStarCostWithModifiers()`，返回 `int`，已含修正），玩家侧是 `PlayerCmd.GainStars(decimal, Player)`（与 `GainEnergy` 同层同签名）。
+
+```csharp
+await PlayerCmd.GainEnergy(1, Owner);
+await PlayerCmd.GainStars(2, Owner);
+```
+
+- 实扣/实际值在 `CardPlay` 结构里：`EnergySpent` / `EnergyValue` / `StarsSpent` / `StarValue`（Spent = 实扣，Value = 卡面值；AutoPlay 实扣 0 但 Value 仍是卡面费）
+- 返还类效果两个资源都要判：实战 STS2_MarisaMod 0.4.5 `BlazeAway` 先返能量、再 `var stars = card.GetStarCostWithModifiers(); if (stars > 0) await PlayerCmd.GainStars(stars, Owner);`
+- 手动构造 `CardPlay` 时补 `Player = Owner`，否则按玩家结算的返还/遗物触发拿不到人

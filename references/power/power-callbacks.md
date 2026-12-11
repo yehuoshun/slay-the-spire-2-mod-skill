@@ -57,3 +57,40 @@ public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Cre
 }
 ```
 
+### 同步返回 Task 的钩子：别吞异常（实战 STS2_MarisaMod 0.4.5 SwipedCardPower）
+
+有些钩子签名是 `Task`（非 `async Task`）且意图是「同步做完就返回」——例如 `AfterDeath` 里把偷来的卡还给玩家。这类写法最怕**异常被静默吞掉**（战斗继续，但奖励丢了）。实战做法是显式 try/catch 并把异常转成失败的 Task，让上层看到：
+
+```csharp
+public override Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
+    bool wasRemovalPrevented, float deathAnimLength)
+{
+    try
+    {
+        var player = Owner.Player;
+        if (player == null || _stolenCards is not { Count: > 0 }) return Task.CompletedTask;
+
+        IRunState runState = CombatState.RunState;
+        foreach (var card in _stolenCards)
+        {
+            if (card.DeckVersion == null) continue;
+            runState.AddCard(card.DeckVersion, player);
+            var reward = new SpecialCardReward(card.DeckVersion, player);
+            reward.SetCustomDescriptionEncounterSource(ModelDb.Encounter<ThievingHopperWeak>().Id);   // 奖励卡描述里注明来源遭遇
+            ((CombatRoom)runState.CurrentRoom!).AddExtraReward(player, reward);
+        }
+        _stolenCards.Clear();
+        return Task.CompletedTask;
+    }
+    catch (Exception exception)
+    {
+        return Task.FromException(exception);    // 不要 return Task.CompletedTask 掩盖异常
+    }
+}
+```
+
+- 非 `async` 的 `Task` 钩子里不能 `await`，所以「先干活、后返回」时任何异常都得自己兜
+- `Task.FromException` 让调用方（战斗结算链）收到真实失败；直接吞掉会表现为「卡莫名消失」
+- `DeckVersion` 可空：卡被移除/变形后为 null，必须 `continue` 跳过
+- 奖励来源用 `SetCustomDescriptionEncounterSource(ModelDb.Encounter<T>().Id)` 标注，玩家在奖励界面能看到「来自某场遭遇」
+

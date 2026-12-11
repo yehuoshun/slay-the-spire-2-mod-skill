@@ -45,6 +45,25 @@ await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValuePr
 await CardPileCmd.Draw(choiceContext, 2, Owner);
 ```
 
+## 返还能量 / 星资源
+
+游戏有两种出牌资源：能量（`EnergyCost`）与星（`StarCost`）。卡面费用读 `GetStarCostWithModifiers()`（返回 `int`，已含全部修正），实扣值在 `CardPlay` 结构里（`EnergySpent` / `StarsSpent` / `StarValue` / `EnergyValue`）。
+
+```csharp
+// 真实签名：PlayerCmd.GainEnergy(decimal, Player) / PlayerCmd.GainStars(decimal, Player)
+await PlayerCmd.GainEnergy(energyGain, Owner);
+await PlayerCmd.GainStars(stars, Owner);      // 星资源同样用 PlayerCmd
+```
+
+> 实战 STS2_MarisaMod 0.4.5 `BlazeAway`：打出后既返能量又返星，星数取自 `card.GetStarCostWithModifiers()`（>0 才返）：
+>
+> ```csharp
+> var stars = card.GetStarCostWithModifiers();
+> if (stars > 0) await PlayerCmd.GainStars(stars, Owner);
+> ```
+>
+> 自造的 `CardPlay` 结构（手动构造 fake play 交给 `DamageCmd`/`CreatureCmd`）时别漏 `Player = Owner`，否则内部按玩家结算的效果（能量/星返还、遗物触发）拿不到人。
+
 ## 升级
 
 ```csharp

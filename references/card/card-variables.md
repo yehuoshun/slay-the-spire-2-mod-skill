@@ -80,7 +80,7 @@ protected override IEnumerable<DynamicVar> CanonicalVars => [
 ];
 
 // OnPlay 里直接打这个变量对象，倍率交结算层求值
-await DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this)
+await DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this, cardPlay)   // 0.113 起必传 cardPlay
     .TargetingAllOpponents(CombatState!).Execute(choiceContext);
 ```
 
@@ -119,6 +119,27 @@ new CalculatedVar("Strength").WithMultiplier((card, _) => CalcStrength(card.Owne
 
 - [card-advanced.md](card-advanced.md) — 链式辅助方法、注册、肖像、本地化
 - [card-constructor.md](card-constructor.md) — 卡牌构造函数基础
+
+## 运行期改 `BaseValue`（多段伤害的重算技巧）
+
+`BaseValue` 不是只读的：在 `BeforeDamage` 等结算钩子里改它，可以让同一张卡的后续段用新数值。实战 STS2_MarisaMod 0.4.5 `UnstableBomb`（随机多段）：
+
+```csharp
+await DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this, cardPlay).WithHitCount(hit)
+    .BeforeDamage(() =>
+    {
+        DynamicVars.CalculationBase.BaseValue = 0;                   // 关掉「基础 + 追加」里的基础项
+        DynamicVars["DamageOnPlay"].BaseValue = RunState!.Rng.CombatCardSelection
+            .NextInt(DynamicVars.Damage.IntValue, DynamicVars["DamageAmplified"].IntValue + 1);   // 每段重掷
+        return Task.CompletedTask;
+    })
+    .TargetingRandomOpponents(CombatState!)
+    .Execute(choiceContext);
+```
+
+- `WithHitCount(n)` + `BeforeDamage` = 每次结算前重掷数值，同一张卡打出 n 段互不相同的伤害
+- 改完的 `BaseValue` 是**持久**的：这张卡之后（含本场战斗后续再打出）都用最后写入的值，需要还原就在 `OnPlay` 开头重置
+- `DynamicVars.X.IntValue` 取整型（已含四舍五入），`BaseValue` 是 decimal；RNG 用 `RunState.Rng.CombatCardSelection` 保证联机/回放一致，别用 `System.Random`
 
 
 ### `GetBaseValueForIConvertible` 已不可覆写（v3.4.8）

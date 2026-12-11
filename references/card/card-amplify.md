@@ -79,13 +79,17 @@ static class HighlightPatch
 {
     static void Postfix(NHandCardHolder __instance)
     {
+        // 先判节点就绪与战斗进行中：UpdateCard 在手牌初始化早期也会跑，此时 CardNode/高亮可能为空
+        if (!__instance.IsNodeReady()) return;
+        if (!CombatManager.Instance.IsInProgress) return;
         if (__instance.CardNode?.Model is not AmplifiedCard amp) return;
-        if (amp.CanPlay() != true) return;
         __instance.CardNode.CardHighlight.Modulate =
-            amp.AmplifiedInPreview ? AmplifiedCard.AmplifiedGlowColor : NCardHighlight.playableColor;
+            amp.CanPlay() && amp.AmplifiedInPreview ? AmplifiedCard.AmplifiedGlowColor : NCardHighlight.playableColor;
     }
 }
 ```
+
+> 守卫顺序是踩出来的（STS2_MarisaMod 2026-12-12）：`IsNodeReady()` 挡掉节点未就绪的早期调用，`CombatManager.Instance.IsInProgress` 挡掉战斗外（牌库浏览等）的重入，最后才判模型类型。少了前两个守卫会在打开牌库/战斗结算瞬间抛空引用。
 
 `AmplifiedInPreview` 是**只读判定属性**（不进战斗状态）：在手牌 + 能量 ≥ 基础费+Kicker → true；抽牌堆/弃牌堆/消耗堆 → false；被免费增幅 Power 覆盖（MillisecondPulsarsPower/PulseMagicPower → 强制 true，OneTimeOffPower → 强制 false）。
 

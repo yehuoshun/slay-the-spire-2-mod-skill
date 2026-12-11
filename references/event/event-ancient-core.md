@@ -44,6 +44,18 @@ public class MyAncient : AncientEventModel
 ```
 
 > `AncientDialogue(params string[] sfxPaths)`：每行一个 SFX 路径，无音效行传 `""`。`VisitIndex` 控制第几次拜访出现，`IsRepeating` 由本地化键 `r` 后缀自动推断。
+>
+> **对话文本走本地化 JSON 的 `.talk.` 键**，不写在代码里。键名形如 `<先古ID>.talk.<角色ModelId>.<序号>-<后缀>.<字段>`，实战（STS2_MarisaMod 0.4.5，`localization/{eng,zhs}/ancients.json`，先古 = THE_ARCHITECT）：
+>
+> ```json
+> {
+>   "THE_ARCHITECT.talk.MARISAMOD-MARISA_CHARACTER.0-0r.char": "...",
+>   "THE_ARCHITECT.talk.MARISAMOD-MARISA_CHARACTER.0-0r.next": "...",
+>   "THE_ARCHITECT.talk.MARISAMOD-MARISA_CHARACTER.0-attack": "..."
+> }
+> ```
+>
+> 片段含义：`0` = VisitIndex，`r` 后缀 = IsRepeating 那一组，`char`/`next`/`attack` 是同一行的分段（角色台词 / 下一句 / 攻击台词）。没写的键会回退到先古的默认台词，所以先古对话可以先只填占位 `"..."` 逐条补齐。
 
 ---
 

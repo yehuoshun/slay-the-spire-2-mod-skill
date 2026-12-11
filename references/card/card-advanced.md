@@ -57,6 +57,19 @@ protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
 public override bool GainsBlock => true;   // 该卡给格挡
 ```
 
+**`GainsBlock` 不只是显示用**：它决定这张卡是否被算作「格挡来源」，从而影响「给格挡的卡」相关联动（遗物/能力按格挡卡计数、`BlockVar` 的预览与力量加成路径）。想给格挡但**不想**被当成格挡卡时，显式写 `false`：
+
+```csharp
+// 实战 STS2_MarisaMod 0.4.5 DarkMatter：格挡来自效果、不来自卡本身
+protected override IEnumerable<DynamicVar> CanonicalVars => [
+    new BlockVar(5m, ValueProp.Unpowered),   // Unpowered：不吃力量/敏捷等改伤修正
+    new CardsVar(1)
+];
+public override bool GainsBlock => false;    // 有格挡效果，但不是「格挡卡」
+```
+
+> `ValueProp` 的选择决定谁去改这个数值：`Move` 走常规伤害/格挡修正链（力量、脆弱等都会乘进来），`Unpowered` 表示「不受任何修正」，适合固定值的格挡/伤害。同一张卡上「有 BlockVar」和「`GainsBlock => true`」是两件事，别默认它们一致。
+
 ### 声明式关键字升级（实战项目验证）
 
 > YuWanCard 自研框架做法，思想可抄：升级行为在构造函数里声明，升级时统一处理，`OnUpgrade()` 只写额外逻辑。纯原生下在 `OnUpgrade()` 里按标记执行即可。

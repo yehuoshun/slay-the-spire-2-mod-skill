@@ -34,6 +34,8 @@ var card = await CardSelectCmd.FromHandForUpgrade(choiceContext, Owner, this);
 if (card != null) await CardCmd.Upgrade(card);
 ```
 
+`CardCmd.Exhaust` 的完整签名是 `Exhaust(PlayerChoiceContext, CardModel, bool causedByEthereal, bool causedBy… )`（后两个 bool 有默认值）。第三个参数 `causedByEthereal: true` 表示「这次消耗来自以太/回合末结算类效果」而不是玩家主动打出——**需要「被消耗」类能力（如「每当灼伤被消耗」）在强制消耗时也触发，就要显式传它**；实战 STS2_MarisaMod 0.4.5 的 `SuperNovaPower` 在回合末烧手牌时就是 `await CardCmd.Exhaust(choiceContext, item, causedByEthereal: true)`。
+
 ## 相关命令
 
 ```csharp

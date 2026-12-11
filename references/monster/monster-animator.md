@@ -84,6 +84,31 @@ static class GardenerAnimatorPatch
 
 条件分支实战：同一 `Hit` 触发注册两个 state，lambda 按能力/状态切换（如「本回合有格挡 → 播放 hurt_extended」），比改动画名直调更稳。
 
+### 血线分支：同一个 trigger 按血量切两套 idle（角色，2026-12-12 实战）
+
+同一 trigger 注册多个 state 的典型用法是「低血量换 idle」。注意 `AnimState` 侧也能挂条件后继：
+
+```csharp
+var idle = new AnimState("idle_loop", isLooping: true);
+var lowHpIdle = new AnimState("idle_loop", isLooping: true);   // 同名动画，靠 Spine 皮肤/低血素材区分
+
+var animator = new CreatureAnimator(IsLowHealth(creature) ? lowHpIdle : idle, controller);  // 主状态按当前血量选
+animator.AddAnyState("Idle", idle,      () => !IsLowHealth(creature));   // 两个同名 trigger + 互斥条件
+animator.AddAnyState("Idle", lowHpIdle, () =>  IsLowHealth(creature));
+
+AnimState NonIdle(string id, bool isLooping = false)          // 一次性状态收尾时也按血量分流
+{
+    var s = new AnimState(id, isLooping);
+    s.AddNextState(idle, () => !IsLowHealth(creature));
+    s.AddNextState(lowHpIdle, () => IsLowHealth(creature));
+    return s;
+}
+```
+
+- `AnimState.AddNextState(AnimState, Func<bool>)` 与 `AddAnyState(string, AnimState, Func<bool>)` 都吃条件 lambda（sts2-res 已验证两者的条件重载）
+- 互斥条件必须严格互补，否则两个 state 都匹配时行为取决于注册顺序
+- 条件 lambda 捕获的 `creature` 来自 `GenerateAnimator` 参数，血量变化即时生效（每次触发重算，不缓存）
+
 ## 4. 常见坑
 
 | 坑 | 解法 |

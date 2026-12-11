@@ -83,10 +83,17 @@ CardSelectCmd.FromHandForDiscard(context, player, filter, source);
 
 ### 卡牌标签（CardTag）
 
+卡上标签有两个入口，别混：`Tags` 是**运行期**的 `IEnumerable<CardTag>`（可被修改、带 `_tags` 字段），`CanonicalTags` 是**原型声明**的 `HashSet<CardTag>`（卡的定义，不可变）。
+
 ```csharp
-// 指定卡牌标签（如"打击"类）
+// ① 声明这张卡的固有标签：覆写 CanonicalTags（HashSet，用集合表达式最简）
+protected override HashSet<CardTag> CanonicalTags => [MarisaCardTags.Spark];   // 自定义标签枚举值
+
+// ② 读运行期标签（含一切修改后的结果）
 public override CardTag[] Tags => new[] { CardTag.Strike };
 ```
+
+> `CanonicalTags` 的返回类型必须是 `HashSet<CardTag>`（`CardModel.get_CanonicalTags()`），写成数组/`IEnumerable` 编译不过；`Tags` 则是 `IEnumerable<CardTag>`。实战参考 STS2_MarisaMod 0.4.5：所有火花系卡统一 `CanonicalTags => [MarisaCardTags.Spark]`，让「按标签检索/联动」的效果（如按 Spark 标签计数的手牌效果）一次覆盖整族卡，而不用逐卡判断类型。
 
 ### 卡牌关键词（CanonicalKeywords）
 
