@@ -1,0 +1,88 @@
+name: Docs Verify
+
+# 文档验收门：每次 push / PR 都跑
+#   dotnet msbuild scripts/verify-docs/VerifyDocs.proj -t:Verify
+# 即 LEARN.md「测试与验证流程」里能自动化的全部检查：
+#   1. sts2-mod-examples 真编译
+#   2. API 白名单 check-api.py
+#   3. 从 sts2.dll 导出 API 名单
+#   4. 文档 API 自检 doc-api-check.py
+#
+# sts2.dll 取自 yehuoshun/STS2-ShunMod 的 deps release（公开），
+# 与 sts2-mod-examples 的 CI 同一套方案；deps 版本要跟示例仓库 ci.yml 的 DEPS_VERSION 保持一致。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  DEPS_VERSION: "0.113"
+
+jobs:
+  verify-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout skill repo
+        uses: actions/checkout@v4
+        with:
+          path: slay-the-spire-2-mod-skill
+
+      - name: Checkout examples repo
+        uses: actions/checkout@v4
+        with:
+          repository: yehuoshun/sts2-mod-examples
+          path: sts2-mod-examples
+
+      - name: Setup .NET 9.0
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.props') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Cache game references
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: sts2-mod-examples/deps
+          key: deps-${{ env.DEPS_VERSION }}
+
+      # 与 sts2-mod-examples/ci.yml 同一来源：把游戏 DLL 放 GitHub Release，CI 下载后编译
+      - name: Download game references
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p sts2-mod-examples/deps
+          BASE="https://github.com/yehuoshun/STS2-ShunMod/releases/download/${{ env.DEPS_VERSION }}"
+          curl -sL --retry 3 "${BASE}/sts2.dll" -o sts2-mod-examples/deps/sts2.dll
+          curl -sL --retry 3 "${BASE}/0Harmony.dll" -o sts2-mod-examples/deps/0Harmony.dll
+          ls -la sts2-mod-examples/deps/
+
+      - name: Check deps
+        run: |
+          if [ ! -f sts2-mod-examples/deps/sts2.dll ]; then
+            echo "❌ sts2.dll 下载失败（上游 release ${{ env.DEPS_VERSION }} 缺失？）"
+            exit 1
+          fi
+
+      # 验收门：路径参数显式给出，不依赖注册表/Steam 探测（CI 上没有游戏安装）
+      - name: Verify docs
+        working-directory: slay-the-spire-2-mod-skill
+        run: |
+          dotnet msbuild scripts/verify-docs/VerifyDocs.proj -t:Verify \
+            -p:ExamplesDir="$(realpath ../sts2-mod-examples)" \
+            -p:Sts2DataDir="$(realpath ../sts2-mod-examples/deps)" \
+            -p:PythonExe=python3

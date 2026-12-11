@@ -14,26 +14,29 @@
     可选参数：
       -p:ExamplesDir=<示例仓库路径>   默认 ../sts2-mod-examples
       -p:Sts2Path=<游戏安装目录>      覆盖自动探测
+      -p:Sts2DataDir=<含 sts2.dll 的目录>  直接指定（CI 用）
       -p:PythonExe=<python 可执行文件>
+
+    路径一律用正斜杠拼接，Windows / Linux 都能用（CI 在 ubuntu-latest 上跑）。
   -->
   <Import Project="Sts2PathDiscovery.props" />
 
   <PropertyGroup>
     <!-- 本文件在 scripts/verify-docs/：上一级是 scripts，再上一级才是仓库根 -->
-    <ExamplesDir Condition="'$(ExamplesDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\sts2-mod-examples</ExamplesDir>
-    <SkillDir>$(MSBuildThisFileDirectory)..\..</SkillDir>
-    <ApiDumpDir>$(MSBuildThisFileDirectory)..\api-dump</ApiDumpDir>
-    <Sts2Dll>$(Sts2DataDir)\sts2.dll</Sts2Dll>
-    <ApiSetsOut>$(MSBuildThisFileDirectory)..\obj\sts2-api-sets.json</ApiSetsOut>
+    <ExamplesDir Condition="'$(ExamplesDir)' == ''">$(MSBuildThisFileDirectory)../../../sts2-mod-examples</ExamplesDir>
+    <SkillDir>$(MSBuildThisFileDirectory)../..</SkillDir>
+    <ApiDumpDir>$(MSBuildThisFileDirectory)../api-dump</ApiDumpDir>
+    <Sts2Dll>$(Sts2DataDir)/sts2.dll</Sts2Dll>
+    <ApiSetsOut>$(MSBuildThisFileDirectory)../obj/sts2-api-sets.json</ApiSetsOut>
     <PythonExe Condition="'$(PythonExe)' == ''">python</PythonExe>
   </PropertyGroup>
 
   <Target Name="Verify">
     <!-- 0) 前置检查：示例仓库与 sts2.dll 必须先存在，否则直接报清楚缺什么 -->
-    <Error Condition="!Exists('$(ExamplesDir)\Sts2ModExamples.csproj')"
+    <Error Condition="!Exists('$(ExamplesDir)/Sts2ModExamples.csproj')"
            Text="找不到示例仓库：$(ExamplesDir)。用 -p:ExamplesDir=&lt;路径&gt; 指定。" />
     <Error Condition="!Exists('$(Sts2Dll)')"
-           Text="找不到 sts2.dll：$(Sts2Dll)。本机没装游戏时用 -p:Sts2Path=&lt;安装目录&gt; 指定。" />
+           Text="找不到 sts2.dll：$(Sts2Dll)。本机没装游戏时用 -p:Sts2Path=&lt;安装目录&gt; 或 -p:Sts2DataDir=&lt;目录&gt; 指定。" />
 
     <!-- 1) 示例仓库真编译 -->
     <Message Text="[1/4] dotnet build (sts2-mod-examples)" Importance="high" />
@@ -42,18 +45,18 @@
 
     <!-- 2) API 白名单（GBK 控制台打 ✅ 会崩，强制 utf-8） -->
     <Message Text="[2/4] check-api.py" Importance="high" />
-    <Exec Command="&quot;$(PythonExe)&quot; scripts\check-api.py"
+    <Exec Command="&quot;$(PythonExe)&quot; scripts/check-api.py"
           WorkingDirectory="$(ExamplesDir)"
           EnvironmentVariables="PYTHONIOENCODING=utf-8" />
 
     <!-- 3) 从 sts2.dll 导出 API 名单 -->
     <Message Text="[3/4] api-dump -&gt; $(ApiSetsOut)" Importance="high" />
-    <Exec Command="dotnet run --project &quot;$(ApiDumpDir)\ApiDump.csproj&quot; -c Release -- &quot;$(Sts2Dll)&quot; --out &quot;$(ApiSetsOut)&quot;"
+    <Exec Command="dotnet run --project &quot;$(ApiDumpDir)/ApiDump.csproj&quot; -c Release -- &quot;$(Sts2Dll)&quot; --out &quot;$(ApiSetsOut)&quot;"
           WorkingDirectory="$(ApiDumpDir)" />
 
     <!-- 4) 文档 API 自检 -->
     <Message Text="[4/4] doc-api-check.py" Importance="high" />
-    <Exec Command="&quot;$(PythonExe)&quot; scripts\doc-api-check.py &quot;$(ApiSetsOut)&quot;"
+    <Exec Command="&quot;$(PythonExe)&quot; scripts/doc-api-check.py &quot;$(ApiSetsOut)&quot;"
           WorkingDirectory="$(SkillDir)" />
 
     <Message Text="✅ 文档验收全部通过（编译 / API 白名单 / 文档 API 自检）" Importance="high" />

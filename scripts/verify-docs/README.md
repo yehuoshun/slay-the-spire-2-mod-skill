@@ -22,8 +22,13 @@ dotnet msbuild scripts/verify-docs/VerifyDocs.proj -t:Verify
 - 可选参数：
   - `-p:ExamplesDir=<示例仓库路径>`
   - `-p:Sts2Path=<游戏安装目录>`
+  - `-p:Sts2DataDir=<含 sts2.dll 的目录>`（直接指定，CI 用这个）
   - `-p:PythonExe=<python 可执行文件>`
 - Windows GBK 控制台下 `check-api.py` 打印 ✅ 会崩，验收门已强制 `PYTHONIOENCODING=utf-8`
+
+## CI
+
+`.github/workflows/docs-verify.yml` 在每次 push / PR 到 `main` 时跑同一条命令：checkout 本仓库 + `sts2-mod-examples`，从 `yehuoshun/STS2-ShunMod` 的 deps release 取 `sts2.dll` / `0Harmony.dll`，然后 `dotnet msbuild … -t:Verify -p:ExamplesDir=… -p:Sts2DataDir=… -p:PythonExe=python3`。`DEPS_VERSION` 需与示例仓库 `ci.yml` 保持一致。
 
 ## 注意
 
