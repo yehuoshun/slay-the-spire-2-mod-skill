@@ -39,6 +39,23 @@ graph LR
 | 更多示例与注册 | [reward-examples-more.md](reward-examples-more.md) |
 | 奖励卡内容修改（附魔/商店） | [reward-enchant.md](reward-enchant.md) |
 
+## 原生卡池 + ID 过滤器（跨池卡牌奖励）
+
+> YuWanCard 041dcf9 / 96ff46c 实战修复。适用于「从若干卡池挑牌」的原生 `CardReward`，不是自定义 `RewardType` 注入。
+
+不要把已经物化的 `CardModel` 列表硬塞进自定义池再交给原生奖励：这会绕过原卡池的筛选，也可能给存档/网络同步制造不稳定身份。保留原生卡池，把候选集合收敛为 `HashSet<ModelId>`，再构造过滤条件：
+
+```csharp
+var options = new CardCreationOptions(
+    candidatePools.Distinct().ToArray(), source, odds,
+    card => candidateIds.Contains(card.Id));
+// 有随机源要求时沿用 WithRngOverride(...)。
+```
+
+若明确只要无色卡，可改为 `CardCreationOptions.ForRoom(player, room.RoomType).WithCardPools([ModelDb.CardPool<ColorlessCardPool>()]).WithFlags(CardCreationFlags.NoCardPoolModifications)`，交给 `new CardReward(options, 3, player)`。
+
+边界：`NoCardPoolModifications` 会屏蔽其他 Mod 的卡池修改，只用于刻意隔离；上述类型/枚举按目标版本反编译核对。约束、解锁和过滤链需实际验证，不能假定自定义候选天然安全。
+
 ## 常见问题
 
 | 问题 | 解决 |

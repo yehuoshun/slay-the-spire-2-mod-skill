@@ -95,6 +95,13 @@ ModInteropProcessor.Process(harmony, Assembly.GetExecutingAssembly());
 
 ---
 
+## 0.113 重载与场景兼容
+
+- `ActModel.GenerateRooms(RunState)` 新增后，仅写方法名会产生目标歧义；旧重载补丁需显式参数：`[HarmonyPatch(typeof(ActModel), nameof(ActModel.GenerateRooms), [typeof(Rng), typeof(UnlockState), typeof(bool), typeof(bool)])]`。
+- `CardFactory.CreateForMerchant` 增加 `IEnumerable<CardModel> blacklist` 参数；替换商店选卡逻辑时必须同步签名，并在 Hook 过滤后执行 `.Except(blacklist)`，否则绕过原生黑名单。
+- 自定义角色场景要有唯一命名的 `%FormVfx` 容器；0.113 的死亡/弃局动画会清理它，缺节点可能崩溃。若动态补齐，设 `UniqueNameInOwner = true`、`MouseFilter.Ignore` 并维护 `Owner`。
+- 若给假商人缺 `relaxed` 动画的角色补 `idle_loop`，仅标记自定义 `NCreatureVisuals` 后拦截；不要全局改原生角色回退。`ConditionalWeakTable` 可作实例标记方案（自研，不是游戏 API）。
+
 ## 安全模式
 
 每个 Patch 类独立 try-catch，防止一个 Patch 炸了整个 Mod：

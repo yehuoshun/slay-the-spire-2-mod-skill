@@ -84,4 +84,12 @@ public static class ModConfigStorage
 
 > ⚠️ **延迟/异步注册配置**（等初始化之后、游戏 UI 就绪时再挂）必须同时确认本地化管理器已就绪：`if (MainFile.Config == null || LocManager.Instance == null) return;`。`LocManager.Instance` 初值为 `null`，早于它就绪注册会拿不到本地化串，配置项显示为 key。`LocManager` 在 `MegaCrit.Sts2.Core.Localization`。
 
+## 可枚举内容开关：目录 → 存档 → 主机快照 → 生效查询
+
+> YuWanCard 193827a 的恶意词条开关采用的自研闭环，不是原生设置框架。
+
+用单一目录定义稳定 `Key`、内容 `Type` 和分组/稀有度，同时建立 Key/Type 索引。本地存档只接受目录内的 Key，未列出的新内容默认启用；UI 只改这份状态。实际内容分配/生成处必须再次查询开关，而不是仅隐藏 UI 按钮。禁用通常只阻止后续分配，不会追溯清除已有内容，文案要写清。
+
+多人由主机广播不可变快照，客机未收到快照时可对受控内容失败关闭；版本包与断线清理要覆盖。不要把内容版本当作网络协议版本：新增字段需 wire schema 版本/能力协商。反序列化先限制条目数和 Key 长度，校验 Key 白名单、唯一性及发送者主机身份，再构造字典。客机 UI 若仍可编辑，应标注主机设置优先或改只读。
+
 > Attribute 定义与 UI 生成 → [settings-attributes.md](settings-attributes.md)

@@ -30,6 +30,12 @@ STS2 的所有模型（卡牌/遗物/能力/药水等）必须注册到 `ModelDb
 
 ---
 
+## 时间线 Epoch 的网络 ID（版本敏感）
+
+> YuWanCard 26cac1b 实战修复；字段名为私有实现，**不是稳定公开 API**，按目标版本反编译核对。
+
+自定义 `EpochModel` 不能只注册类型↔ID 双向字典：`ModelIdSerializationCache` 还从原生私有 `EpochModel._allEpochs` 构建回放/网络 ID。需在缓存初始化前注册、去重追加该类型列表，并同步 ID 列表；main/cfc2b18 还清空 `_epochIdsHashSet` 派生缓存让其惰性重建，v0.5.13 则将 `_allEpochIds` 置空。**两套字段随版本不同，不可混抄。** 用双检锁保证只注册一次，并实测保存、回放和双端联机；静态字段访问失败必须明确报错，不要静默当作已注册。
+
 ## 演进路线
 
 - 当前：手动注册 + 手动 `InjectTypeIntoCache`（仅 ≤0.112 的基准写法；0.113 起该类已从游戏删除，注入改为游戏自动扫描）

@@ -23,7 +23,18 @@ mods/MyMod/
    - `PatchAll` 遇到加载不了的 patch 类型跳过而非中断（见 [harmony-patches.md](../harmony/harmony-patches.md) PatchAllSafe）
 3. 解析宿主版本（`ReleaseInfoManager` 主源，回退 `release_info.json` 等）
 4. 读 manifest，选「≤ 宿主版本的最新变体」；无匹配用最新变体兜底
-5. `AssemblyLoadContext.LoadFromAssemblyPath` 载入内容 DLL，反射调内容 `[ModInitializer]`
+5. `AssemblyLoadContext.LoadFromAssemblyPath` 载入内容 DLL，**先把内容程序集关联到 Mod**，再反射调内容 `[ModInitializer]`
+
+## 手工加载后必须关联 Mod（0.109+）
+
+仅把类型追加到 `ReflectionHelper.ModTypes` 不够：`AssemblyInfo` / `ContentSorter` 还需要把内容类型归因到 Mod，否则多人模型 ID 排序不确定，可能出现联机错误。加载内容 DLL 后、初始化内容前调用原生：
+
+```csharp
+// 用反射探测以便 loader 仍能加载旧宿主
+ModManager.AssociateAssemblyWithMod(modId, contentAssembly);
+```
+
+旧宿主可回退为把内容程序集去重追加到 `Mod.assemblies`（`List<Assembly>`，0.111.1 已取代旧的单程序集字段）。这两处都是版本敏感适配：关联方法、回退字段均应先探测；若反射调用失败，要显式记录并尝试回退，不能静默继续。来源：YuWanCard 31acf36 / 79bbcb0；loader 框架本身为自研。
 
 ## 硬约束
 
