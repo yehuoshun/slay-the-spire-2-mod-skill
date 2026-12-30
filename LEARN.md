@@ -57,6 +57,14 @@
 > 2026-11-20 首跑探针与 0.3.165 DLL 真编译曾抓到历史文档真错：`CardTinkeringApi.AnalyzeAtX(GeneratedCard, int resolvedX, bool balancedValues = true)` 被写成第三参 `CardTinkeringEvaluationOptions? options = null`；`CardTinkeringApi.Valid` 只在源码快照存在、未进 0.3.165 包；record 位置参数在元数据里是 PascalCase 而普通类/结构参数是 camelCase（写反报 `CS1739`）；`AutoAnthonyEditorApi` 的命名空间是 `AutoAnthony`，不是所在目录名 `ChaosMode`。（这些是 0.3.165 历史基线结论，不能外推到新版本。）
 >
 > **教训：主项目 `dotnet build` 全绿只证明纯原生示例没坏，不证明 AutoAnthony 生态契约没坏。** 没有 `CardgenCheck.csproj` 的“已找到目标版本 AutoAnthony.dll”编译日志和匹配版本探针结果，就明确写「未做该版本 DLL 真编译」。
+>
+> **与「测试只在测试仓 CI」硬约束的关系**：`CardgenCheck.csproj` / `cardgen-probe` 属于**人类开发者本机已装对应 SDK 与匹配版本 `AutoAnthony.dll` 时**的验证手段；agent 不自行下载 SDK / `sts2.dll` / `AutoAnthony.dll` 在本地跑它们来补真编译。缺条件时直接按上面口径写明「未做该版本 DLL 真编译」，不硬凑本地编译。
+
+> **本机环境实测备忘（供特殊场景/人类排查参考，不改变「agent 测试只在测试仓 CI」硬约束）**：
+> - **本机无全局 `dotnet`**：默认 PATH 里没有 `dotnet`，不要假设 `dotnet build` 能直接跑，也不要为了跑测试去下载便携 SDK。
+> - **Windows 原生程序路径参数**：若确需调用原生 `dotnet.exe` / 编译工具传环境变量或路径，必须用 `D:/...` Windows 形式，禁止 MSYS `/d/...`（会被原生程序拼成 `D:\d\...` 报 `UnauthorizedAccessException`）。
+> - **GitHub Release 下载与查 CI**：本机代理 `http://127.0.0.1:3067` 拉 GitHub Release 大文件曾卡死无进度，`curl --noproxy '*'` 直连可秒下（STS2 官方包直连快）。本机未装 `gh` CLI，查 Actions 结果直接用公开 REST API `curl --noproxy '*' https://api.github.com/repos/<owner>/<repo>/actions/runs?branch=main` 解析 JSON 即可，不必装工具。
+> - **OCR 扩展名盲区**：`ocr delegate preview` 把 `.md` 归为 `unsupported_ext`（只把 `.cs`、`.json` 等列为 reviewable），因此纯文档改动审查以文档自审 + 云端 CI 为准，并在报告「未覆盖项」写明 `.md` 未进 OCR 规则审查。
 
 ---
 
