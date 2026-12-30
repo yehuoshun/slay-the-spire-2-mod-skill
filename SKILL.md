@@ -35,7 +35,7 @@ description: 杀戮尖塔 2 纯原生 Mod 开发技能（零第三方依赖，�
 13. 修改完成后必须 commit + push 到对应分支
 14. 必须观察 Actions 运行结果
 15. Actions 运行异常时排查修复，重新 commit+push
-16. 文档改动必须过 [sts2-mod-examples](https://github.com/yehuoshun/sts2-mod-examples) 编译验证（见 LEARN.md「测试与验证流程」），CI 全绿才算完；**本地一条命令**：`dotnet msbuild scripts/verify-docs/VerifyDocs.proj -t:Verify`（编译 + API 白名单 + 文档 API 自检），必须在给出答复之前跑
+16. 文档改动必须过测试仓库 [sts2-mod-examples](https://github.com/yehuoshun/sts2-mod-examples) 的 GitHub Actions 编译验证 + 主仓 `Docs Verify`（见 LEARN.md「测试与验证流程」），CI 全绿才算完；**只在测试仓库 CI 跑测试，禁止在本地为测试下载 SDK/`sts2.dll`/NuGet 包跑 `VerifyDocs.proj` 占用本机资源**（用户 2026-12-30 硬约束），必须在给出答复前确认云端 CI 绿
 
 ---
 

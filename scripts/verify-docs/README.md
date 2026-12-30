@@ -1,5 +1,7 @@
 # scripts/verify-docs — 文档验收门
 
+> **给 agent 的硬约束（2026-12-30 用户定）**：agent 不在本地运行本验收门（避免下载 .NET SDK / `sts2.dll` / NuGet 包占用本机资源），测试统一在测试仓库 `sts2-mod-examples` 与主仓的 **GitHub Actions CI** 上跑，以云端 CI 绿为验收凭据。本命令供云端 CI 或人类开发者自行本机验证使用。
+
 一条命令跑完 [LEARN.md](../../LEARN.md)「测试与验证流程」里能自动化的全部检查：
 
 ```powershell

@@ -21,7 +21,7 @@
 6. **更新 README.md** — 状态列表勾选 + 鸣谢追加
 7. **更新** — 新学内容直接写入 `references/<模块>/<模块>.md` 或对应子文件，审查通过后更新导航页为最新版
 8. **commit + push**
-9. **测试验证** — 文档改动必须过 [sts2-mod-examples](https://github.com/yehuoshun/sts2-mod-examples) 的编译验证；**一条命令跑完**：`dotnet msbuild scripts/verify-docs/VerifyDocs.proj -t:Verify`（真编译 + API 白名单 + 文档 API 自检，见 [scripts/verify-docs/README.md](scripts/verify-docs/README.md)）。**答复用户之前跑，不是答复之后补**；`cardgen` 例外，本地装了 AutoAnthony 才参与编译，CI 上靠反射探针兜底（见下「测试与验证流程」例外段）
+9. **测试验证** — 测试只在测试仓库 [sts2-mod-examples](https://github.com/yehuoshun/sts2-mod-examples) 的 GitHub Actions CI 上跑（真编译 + 白名单 + 本地化校验），配合主仓 `Docs Verify` CI 验收；**禁止在本地为测试下载 .NET SDK / `sts2.dll` / NuGet 缓存跑 `VerifyDocs.proj` 或编译探针占用本机资源**（用户 2026-12-30 明确的硬约束）。**给出答复前确认云端 CI 绿，不是答复之后补**；`cardgen` 例外，CI 靠反射探针快照兜底（见下「测试与验证流程」例外段）
 10. **同步备份仓库** — 主仓库 commit 后，把 `references/` 增量同步到 [slay-the-spire-2-mod-skill-archive](https://github.com/yehuoshun/slay-the-spire-2-mod-skill-archive)（见下）
 
 ---
@@ -35,12 +35,11 @@
 2. **同步示例** — 在 `sts2-mod-examples/Sts2ModExamplesCode/<模块>/` 补/改对应示例：
    - 新 API 必须有示例类覆盖（类型/方法逐条对照 `sts2-res/src/`）
    - 修改的 API 更新示例调用
-3. **一条命令验收** — `dotnet msbuild scripts/verify-docs/VerifyDocs.proj -t:Verify`（等价于下面 3 步，任一失败非零退出）：
-   - `dotnet build Sts2ModExamples.csproj -c Release`（示例仓库真编译）
-   - `python scripts/check-api.py`（API 白名单，防幻觉；Windows 控制台需 `PYTHONIOENCODING=utf-8`）
-   - `python scripts/doc-api-check.py scripts/obj/sts2-api-sets.json`（文档 API 自检；名单由 `scripts/api-dump` 从本机 `sts2.dll` 导出）
-4. **push → CI** — push 后 GitHub Actions 自动跑：dotnet build（真编译）+ ModAnalyzers + 白名单 + 本地化 JSON 校验
-5. **CI 全绿才算完** — 编译报错 → 按错误修正示例（或修正文档）→ 重推，直到绿色
+3. **只在测试仓库 CI 跑测试（硬约束，用户 2026-12-30 定）** — 测试在测试仓库 `sts2-mod-examples` 的 GitHub Actions 上进行，**agent 禁止在本地为测试跑 `dotnet build` / `VerifyDocs.proj` / 本地编译探针，也不为测试下载 .NET SDK、游戏 `sts2.dll` 或 NuGet 缓存占用本机资源**。`scripts/verify-docs/VerifyDocs.proj` 只给云端 CI（或人类开发者自己本机验证时）使用：
+   - 测试仓 `ci.yml` 触发条件：`push` 到 `main`、`pull_request` 到 `main`、`workflow_dispatch`（只推 feature 分支**不会**触发 `ci.yml`）
+   - 想先过 CI 再合测试仓 `main` 就开 PR 到 `main` 触发 `pull_request`；也可推分支后合入 `main`，但必须立刻盯 `main` 上的 `CI Build` 绿
+4. **push → 观察云端 CI** — push 后 GitHub Actions 在云端跑：dotnet build（真编译）+ ModAnalyzers + 白名单 + 本地化 JSON 校验；主仓 `main` 的 push/PR 自动跑 `Docs Verify`（云端 checkout 测试仓 `main` 跑同一套真编译 + 白名单 + 文档 API 自检）
+5. **CI 全绿才算完** — 以 GitHub Actions 上的 `CI Build`（测试仓）与 `Docs Verify`（主仓）全绿为验收凭据，不拿本地编译输出顶替；编译报错 → 按错误修正示例（或修正文档）→ 重推，直到绿色
 6. **示例里踩的坑必须回流** — 真编译暴露的文档 bug/签名差异，当天修进 references + SKILL.md/README 同步
 
 > 覆盖矩阵见 sts2-mod-examples README「覆盖内容」表。新增模块示例时同步更新该表。
