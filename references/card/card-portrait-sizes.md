@@ -33,6 +33,7 @@ public override string BetaPortraitPath =>
 - `PortraitPngPath`（原生 `protected virtual`，已对 `sts2.dll` 0.113 元数据核实）：用于**卡牌检视界面（card inspection screen）**的大图；不提供时游戏回退用 `PortraitPath`。
 - `PortraitPath`（原生 `public virtual`）：常规小图路径（手牌、牌堆等常规卡面）。注意 `BetaPortraitPngPath` 在原生 `CardModel` 上是 **private 非 virtual**，测试图要覆写的是 `BetaPortraitPath`，别覆写错。
 - `CardImagePath` / `BigCardImagePath` 是**官方模板自带的** `StringExtensions`（`ContentModCode/Extensions/StringExtensions.cs`），不是 BaseLib 方法：分别查 `images/card_portraits/<...>` 和 `images/card_portraits/big/<...>`，`ResourceLoader.Exists` 为真才返回原路径（详见 design-patterns-assets.md）。
+- **纯原生编译示例**：[sts2-mod-examples `Cards/ExampleDualPortraitCard.cs`](https://github.com/yehuoshun/sts2-mod-examples/blob/main/Sts2ModExamplesCode/Cards/ExampleDualPortraitCard.cs) 覆盖了上述三个原生属性的覆写签名（`RemovePrefix` 是 BaseLib 扩展、`CardImagePath`/`BigCardImagePath` 是模板扩展，测试仓为保持纯原生零第三方依赖改用显式 `res://` 路径验证原生签名）。
 
 ## 二、为什么不能用 `CustomPortraitPath` 提供大图（2.5.4 修掉的坑）
 
