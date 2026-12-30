@@ -46,7 +46,7 @@ MyMod/
 
 ## .editorconfig（模板标配，学自 ModTemplate 48151e0）
 
-官方模板从 v2.5.4 起每个模板都自带 `.editorconfig` 并**纳入版本控制**（旧版 .gitignore 曾把 `.editorconfig` 忽略掉，PR #23 修正）。内容就 7 行：
+官方模板从 NuGet 包 v2.5.4 起每个模板都自带 `.editorconfig` 并**纳入版本控制**（旧版 .gitignore 曾把 `.editorconfig` 忽略掉，PR #23 修正；v2.5.4 同时发布了卡牌双尺寸肖像修正，见 [card-portrait-sizes.md](../card/card-portrait-sizes.md)）。内容就 7 行：
 
 ```ini
 root = true

@@ -30,7 +30,8 @@
 | 问题 | 解决 |
 |------|------|
 | 卡牌不显示 | 检查 `[CardPool(typeof(池类))]` attribute 或手动 `AddModelToPool` |
-| 肖像图不显示 | PNG 路径/命名与卡池和卡牌 ID 一致 |
+| 肖像图不显示 | PNG 路径/命名与卡池和卡牌 ID 一致；检查默认占位图 `card.png` 是否存在 |
+| 小图变成大图 / 双尺寸不生效 | 别覆写 BaseLib `CustomPortraitPath`（会连带拦截 `PortraitPath`），改用 `PortraitPngPath`（大图）+ `PortraitPath`（小图），见 [card-portrait-sizes.md](card-portrait-sizes.md) |
 | 本地化不生效 | 必须 Publish 而非 Build |
 | 卡牌无法打出 | 检查 `IsPlayable` 回调 + `TargetType` 是否匹配 |
 | 升级数值不变 | 用 `UpgradeValueBy()` 而非直接改字段 |
