@@ -1,6 +1,6 @@
 # 组件 API 速查与代码模板
 
-> 源码核对（AutoAnthony 0.3.174 / HEAD 6518a31，STS2 0.114.x）：生成器侧 API 在 `ChaosCardGenerator/`（游戏工程 Link 为 Generator/），游戏侧 API 在 `AutoAnthony` 命名空间。所有注册 API 遵循**同一套纪律**：ASCII ID 校验、重复注册拒绝、原子包提交、首次使用后冻结。
+> 源码核对（AutoAnthony 0.3.190 / HEAD 644a81f，STS2 0.115.x；v0.3.174 / HEAD 6518a31 的历史 API 记录保留）：生成器侧 API 在 `ChaosCardGenerator/`（游戏工程 Link 为 Generator/），游戏侧 API 在 `AutoAnthony` 命名空间。所有注册 API 遵循**同一套纪律**：ASCII ID 校验、重复注册拒绝、原子包提交、首次使用后冻结。
 >
 > ⚠️ **本机工坊仍是旧版，快照会报旧版本号**：本机 Steam 工坊里装的是 0.3.165（`E:\SteamLibrary\steamapps\workshop\content\2868840\3786611028`，2026-11-15 的 DLL），游戏本体 v0.113.1，所以 `scripts/cardgen-probe/snapshot-0.3.165.txt` 对已装 DLL 的倒排仍会显示 `ComponentRuntimeApi v1`。本文档描述的是上游 **0.3.174 源码**（`tmp/AutoAnthony` HEAD 6518a31）；等工坊更新到 0.3.174 后重跑探针、另存 `snapshot-0.3.174.txt` 再逐条核对，不要把旧快照当成文档写错。
 
@@ -14,7 +14,7 @@
 - `RegisterPackage` 整体校验+原子提交，绝不留下半激活集成
 - 执行顺序：内置 common → 内置 damage → 外部 handler → 旧模板兼容；外部 handler 返回 `false` 可继续走旧路由
 
-### API 版本矩阵（0.3.174 实测，逐一核对 `const int ApiVersion`）
+### API 版本矩阵（历史 0.3.174 记录；v0.115 兼容说明见下）
 
 | 版本 | 面 | 位置 |
 |---|---|---|

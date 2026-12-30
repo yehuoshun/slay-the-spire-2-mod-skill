@@ -1,6 +1,6 @@
 # 组件化卡牌的回归与审计工程
 
-> 来源：AutoAnthony `tests/` 目录（**21 个**独立工程，走 `dotnet run` 的控制台回归，不启 Godot 编辑器；v0.3.165 → v0.3.174 新增 `FutureOfPotionsCoverageRegression`）。为什么值得单独学：一个生成式卡池 mod 的正确性**无法靠手测**——每次生成都是新的组合，只能靠「构建期门禁 + 结构化作弊检测 + 跨版本对账」三层兜住。
+> 来源：AutoAnthony `tests/` 目录（历史基线 **21 个**独立工程，走 `dotnet run` 的控制台回归，不启 Godot 编辑器；v0.3.165 → v0.3.174 新增 `FutureOfPotionsCoverageRegression`），并结合 v0.3.190 / STS2 v0.115 的原生目录审计摘要。为什么值得单独学：一个生成式卡池 mod 的正确性**无法靠手测**——每次生成都是新的组合，只能靠「构建期门禁 + 结构化作弊检测 + 跨版本对账」三层兜住。
 
 ## 一、三层门禁
 
@@ -84,3 +84,15 @@
 - 门禁背后的结构约束（schema、append-only、签名缓存）：[cardgen-architecture.md](cardgen-architecture.md)
 - 运行时状态为什么难测（归属掩码、活动根、读档水合）：[cardgen-runtime.md](cardgen-runtime.md)
 - 跨游戏版本怎么对账：[../setup/game-version-migration-semantics.md](../setup/game-version-migration-semantics.md)
+
+## 四、v0.115 原生目录审计摘要
+
+本次保留的上游审计证据以 AutoAnthony v0.3.190 / HEAD `644a81f` / STS2 v0.115 为准，审计结论如下：
+
+- 原生目录：660 条记录；567 条可执行；93 条只读结构化参考；普通原生池成员关系未改变。
+- 来源与重做：1,125 个组件来源；30 张 native card 重做；8 个 selector operation 采用 append-only 结构保存。
+- 多人边界：43 个 multiplayer-only 槽位/卡单独登记，不能混入普通战斗生成数量；同时分别检查 `MultiplayerConstraint` 与 `CanBeGeneratedInCombat`。
+- 结构完整性：每个 selector 定义保留完整 `definition.Operations` 与来源组件索引；历史卡/旧存档按结构化定义恢复。
+- Fool 运行期：验证同回合旋律清除/重获可重复完成、嵌套 play、旧/新 replay 到期与消耗分离、Lullaby 不追溯、Harmonic Shield 按事件结算，以及 next-shot / arrow-dislodged 触发。
+
+这份摘要是文档同步用的原生目录审计记录，不替代真实引擎回归；是否覆盖 Steam transport、真实双人重连和 Steam Cloud，仍按原审计的未覆盖项处理。

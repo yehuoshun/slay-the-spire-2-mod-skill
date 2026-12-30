@@ -69,4 +69,4 @@
 
 | 模块 | 入口 | 内容 |
 |------|------|------|
-| cardgen | [cardgen.md](cardgen/cardgen.md) | 程序化卡牌生成 & 组件 API（AutoAnthony 生态契约）：架构 / API / 运行时执行层 / 编辑器 / 平衡货币 / 愚者（Fool）词条 / v113 集成变更 / 回归审计 |
+| cardgen | [cardgen.md](cardgen/cardgen.md) | 程序化卡牌生成 & 组件 API（AutoAnthony 生态契约）：架构 / API / 运行时执行层 / 编辑器 / 平衡货币 / 愚者（Fool）词条 / v113→v115 集成变更 / v115 原生审计 |

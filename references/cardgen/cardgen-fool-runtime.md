@@ -1,7 +1,7 @@
 # 愚者词条 · 运行期与生命周期
 
 > 配套 [cardgen-fool.md](cardgen-fool.md)（机制与 API）与 [cardgen-runtime.md](cardgen-runtime.md)（通用运行时执行层）。本文件只讲 Fool 特有的运行期细节。
-> 版本基线：AutoAnthony v0.3.174（`6518a31`）/ STS2 v0.114.x。
+> 版本基线：当前复核 AutoAnthony v0.3.190（`644a81f`）/ STS2 v0.115；v0.3.174（`6518a31`）运行期段落保留为历史记录。
 
 ## 一、一张牌从 JSON 到战斗的完整链路
 

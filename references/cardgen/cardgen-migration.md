@@ -124,3 +124,14 @@
 - 愚者（Fool）词条系统：[cardgen-fool.md](cardgen-fool.md)
 - 数值口径变化（自减 2800、首飞刀 200、回合内抽牌 3.2、金币阈值 200）：[cardgen-balance.md](cardgen-balance.md) §六
 - 通用游戏版本迁移流程：[setup/game-version-migration.md](../setup/game-version-migration.md)
+
+## 八、v0.115 迁移（0.3.174 → 0.3.190）
+
+> 本节只记录当前增量；前文 v0.113→v0.114 章节仍是历史兼容依据。
+
+1. **同一组 API 版本号不代表二进制兼容**：C# `const` 会内联，且 `GeneratedCardName` 等 record 可能改变构造/解构签名。升级到 STS2 v0.115 时必须对当前 `sts2.dll` 与 AutoAnthony 0.3.190 一起重编，不能只检查 `ApiVersion`。
+2. **注册表计数语义变化**：`ChaosCardRegistry.Count` 使用属性；按池统计走 `TypesFor(pool).Count` 或 `ChaosRunDefinitions.CountFor(pool)`，按槽取定义走 `TryGetGeneratedCardSlot`。
+3. **多人槽位独立审计**：角色池末尾两个槽位属于 multiplayer-only 内容，累计 43 个多人专用槽位/卡单独登记；`MultiplayerConstraint` 与 `CanBeGeneratedInCombat` 不得合并成一个过滤条件。
+4. **selector 持久化**：8 个 selector operation 采用追加式 schema，保留每个 operation 的完整结构、来源组件索引与 `definition.Operations` 顺序；重做卡的 30 个 native card 只更新对应定义，不能改变普通原生池成员关系。
+5. **Fool 触发边界**：删除 `FoolAllMelodiesTriggered` 的旧一次性闸门；同回合清除/重新获得旋律可以重复完成，嵌套 play 需要正常结算；replay 的旧/新回合到期与消耗分开追踪；Lullaby 不追溯，Harmonic Shield 按事件给格挡。
+6. **验证基线**：v0.115 原生目录仍是 660 条记录 / 567 条可执行 / 93 条只读结构化参考；当前审计另核对 1,125 个组件来源、30 张重做原生卡、8 个 selector operation、43 个多人专用槽位/卡。

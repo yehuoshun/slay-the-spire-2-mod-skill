@@ -1,6 +1,6 @@
 # 平衡模型（效果货币 / 触发频率 / 预算包络）
 
-> AutoAnthony BALANCE_MODEL.md + 源码核对（`ChaosCardGenerator/EffectBalanceModel.cs`、`FoolComponentDefinitions.cs`、`SelfCostReductionValuation.cs`、`PercentageValueTuning.cs`，版本 v0.3.174 / STS2 0.114.x，上游提交 `6518a31`）。刻意近似模型，用于随机组装，不是「原版已被精确求解」的断言。**写卡/评估卡强度时可直接借用这套货币**。
+> AutoAnthony BALANCE_MODEL.md + 源码核对（`ChaosCardGenerator/EffectBalanceModel.cs`、`FoolComponentDefinitions.cs`、`SelfCostReductionValuation.cs`、`PercentageValueTuning.cs`，当前复核 v0.3.190 / HEAD `644a81f` / STS2 v0.115；v0.3.174 / `6518a31` 作为历史基线）。刻意近似模型，用于随机组装，不是「原版已被精确求解」的断言。**写卡/评估卡强度时可直接借用这套货币**。
 
 ---
 
@@ -210,3 +210,8 @@ ArrowDamageValue(printedDamageValue, hits) =
 3. 高价值触发（空抽牌堆/击杀）给高 payoff 但要降频；持续触发给小额 payoff
 4. 升级值按「1 能量中心表」推算，避免升级前后强度跳档
 5. 稀有度 = 强度预算的主要轴；费/星/稀有度/条款数共同决定机制来源强度
+
+## 八、v0.115 Fool 平衡审计增量
+
+- 平衡池审计覆盖 16 个 Fool pool、100 张抽样卡；在“失去全部旋律”场景下的预算约为原生的 **1.11×**，跨回合 replay 约为 **1.17×**。这两个值是审计样本的风险指标，不是全卡组强度定理。
+- live 语义检查必须覆盖：同回合清除后重新获得旋律是否再次结算、Lullaby 是否错误追溯、Harmonic Shield 是否按每个事件给格挡、旧/新 replay 是否分别处理到期和消耗。

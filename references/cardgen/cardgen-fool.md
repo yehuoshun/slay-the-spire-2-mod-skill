@@ -1,6 +1,6 @@
 # 愚者（Fool）词条系统：把原生新角色灌进组件化随机卡
 
-> 来源：AutoAnthony v0.3.174 / commit `6518a31` / STS2 v0.114.x（Fool 是 v113 原生新增的**第六个可玩角色**；枚举里追加在 `Colorless` 之后、成为第七个值 —— `Ironclad, Silent, Defect, Necrobinder, Regent, Colorless, Fool`，`ChaosCardGenerator/RandomCardGenerator.cs:157`。所以「7 池」= 6 角色 + 无色，不是 7 个可玩角色）。
+> 来源：AutoAnthony 当前复核 v0.3.190 / commit `644a81f` / STS2 v0.115（Fool 是 v113 原生新增的**第六个可玩角色**；枚举里追加在 `Colorless` 之后、成为第七个值 —— `Ironclad, Silent, Defect, Necrobinder, Regent, Colorless, Fool`。所以「7 池」= 6 角色 + 无色，不是 7 个可玩角色；v0.3.174 / `6518a31` 的历史细节保留）。
 > 定位：这是「**生态参考**」，不是写普通卡的路线 —— 但它示范了一件通用的事：**一个新角色怎么零侵入地接进既有卡池体系**。
 
 ## 一、这个系统在做什么
@@ -159,3 +159,11 @@ A：一张原卡会被拆成多个原子（伤害 / 条件 / 触发 / 修饰）�
 
 **Q：为什么 Fool 的枚举值是追加在 `Colorless` 之后？**
 A：`GeneratedCharacter` 是持久化身份的一部分，插值重排会让旧存档指向别的角色。新角色一律 append；同理 `CardTag.Wah/Cho/Ki/Shoot` 也是追加（顺序见 [cardgen-architecture.md](cardgen-architecture.md)）。
+
+## 六、v0.115 新增/复核的 Fool 契约
+
+当前审计重点包括 `F:NextShotVulnerable`、`F:LoseAllMelodies`、`F:ReplayMelodyCards`、`F:NextShotKills` 与 `F:OnArrowDislodged`。这些契约继续以结构化 trigger/condition 和值槽表达，不能从卡名或本地化文本反推。
+
+- 同一回合清空并重新获得旋律可以多次完成，嵌套打出也要保留事件顺序。
+- Lullaby 不对后来获得的旋律追溯触发；Harmonic Shield 的格挡按事件结算。
+- 旧效果/旧触发持续时间仍须能从保存的结构化定义恢复；v0.115 的 16 个 Fool pool / 100 张审计样本与 v114 旧模板兼容检查分开记录。

@@ -1,6 +1,6 @@
 # 卡牌编辑器 API（CardTinkering / 身份编辑 / freeform 工厂）
 
-> 源码核对（CardTinkeringApi v6 / AutoAnthonyEditorApi v2 / AutoAnthonyFreeformCardApi v2 / ExternalComponentCharacterApi v4 / AutoAnthonySettingsApi v5 / AutoAnthonyBalanceAdjustmentApi v1），已按 v0.3.174（HEAD 6518a31）复核。编辑器生态的完整模式：**本地化无关、预算校验先行、结构化序列化、创建路径按作用域分工**。
+> 源码核对（CardTinkeringApi v6 / AutoAnthonyEditorApi v2 / AutoAnthonyFreeformCardApi v2 / ExternalComponentCharacterApi v4 / AutoAnthonySettingsApi v5 / AutoAnthonyBalanceAdjustmentApi v1），当前复核到 v0.3.190（HEAD 644a81f，STS2 v0.115；v0.3.174 / HEAD 6518a31 保留为历史基线）。编辑器生态的完整模式：**本地化无关、预算校验先行、结构化序列化、创建路径按作用域分工**。
 
 ---
 
@@ -120,3 +120,9 @@ AutoAnthonyEditorApi.ApplyEditorDefinition(card, rebuilt, identity);
 4. 校验：`Validate`（必须通过）
 5. 重建：`Rebuild`
 6. 落地：身份编辑走 `RerollEditorIdentity` + `ApplyEditorDefinition`；完整 freeform 定义走 `CreateForDeck` / `CreateForCombat`（预览只用 `CreatePreview`）
+
+## 八、v0.115 编辑器与设置边界
+
+- v0.115 继续要求编辑产物保存完整 `RuntimeSpec`、值槽、升级槽身份和 operation 顺序；selector operation 只能追加，不能以本地化文本替代结构化定义。
+- `AutoAnthonySettingsApi.Current` 表示本地 ModStorage 偏好；多人宿主选项走 `ComponentRunSettingsApi.TryResolveMultiplayer(modifiers, out var settings)`。返回 `false` 时表示没有可用 carrier，应继续使用本地设置，而不是把失败当成空快照发布。
+- 30 张重做 native card 仍要保持旧定义/旧存档可解释；编辑器重建描述时要优先使用结构化定义和历史绑定，不能按当前池重新推断旧卡。

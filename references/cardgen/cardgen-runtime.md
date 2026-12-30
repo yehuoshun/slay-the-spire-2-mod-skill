@@ -143,3 +143,13 @@ var wantsShoot = shoot is not null && shell.Type == GeneratedCardType.Attack
 - 下 N 张牌 0 费用 `ChaosNextCardsFreePower` 取代被移除的原生 `FreeCardPower`；The Shot 的旧计数公式在运行时物化到新的 `Damage` 槽（`ChaosMode/ChaosFoolExecutor.cs:122`–`:128`、`:192`–`:204`）——详见 [cardgen-migration.md](cardgen-migration.md) §6.1。
 - 旋律条件统一走 `ChaosFoolMelodies.HasMelody(player, mask)`（`ChaosMode/ChaosFoolMelodies.cs:14`–`:17`），不再逐个写 `MelodyCmd.PlayedWahThisTurn` / `PlayedChoThisTurn` / `PlayedKiThisTurn` 的分支。
 - Shoot 标签只由 `grants_shoot_tag` 的操作授予（`ChaosCardGenerator/GeneratedCardTagPolicy.cs:29`–`:42`）。
+
+## 九、v0.115 运行期契约（0.3.190 / HEAD 644a81f）
+
+> 本节是 v0.115 增量；上面的 v0.113/v0.114 章节保留为历史迁移记录，不把旧断点改写成当前 API。
+
+- `ChaosCardRegistry.Count` 在当前版本是**属性**，不能再把它当作普通卡池数量常量；需要卡池计数时走 `TypesFor(pool).Count`、`ChaosRunDefinitions.CountFor(pool)`，需要按槽查定义时优先 `TryGetGeneratedCardSlot`。
+- 角色池末尾两个槽位属于多人专用内容，不能混入普通战斗生成审计；`MultiplayerConstraint` 描述大厅/多人约束，`CanBeGeneratedInCombat` 描述战斗内生成资格，两者必须分别判断。Healing Osty 仍属于可在战斗中生成的内容。
+- selector operation 继续按 append-only 规则保存：新增操作只能追加，必须保留 `definition.Operations` 的完整结构与来源组件索引，不能只保存本地化文本或重排旧操作。
+- Fool 运行期移除了旧的 `FoolAllMelodiesTriggered` 一次性闸门；同一回合清空并重新获得旋律可以完成多次，嵌套打出也要按事件边界结算。旧回合与新回合的 replay 到期、消耗必须分开记账。
+- Lullaby 不会因为回合后才获得的旋律而追溯触发；Harmonic Shield 的格挡按每个事件计算。`F:NextShotVulnerable`、`F:NextShotKills`、`F:OnArrowDislodged` 需要保持结构化 trigger/condition，而不是靠描述文本推断。
