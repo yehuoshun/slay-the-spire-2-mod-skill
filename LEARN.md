@@ -36,8 +36,8 @@
    - 新 API 必须有示例类覆盖（类型/方法逐条对照 `sts2-res/src/`）
    - 修改的 API 更新示例调用
 3. **只在测试仓库 CI 跑测试（硬约束，用户 2026-12-30 定）** — 测试在测试仓库 `sts2-mod-examples` 的 GitHub Actions 上进行，**agent 禁止在本地为测试跑 `dotnet build` / `VerifyDocs.proj` / 本地编译探针，也不为测试下载 .NET SDK、游戏 `sts2.dll` 或 NuGet 缓存占用本机资源**。`scripts/verify-docs/VerifyDocs.proj` 只给云端 CI（或人类开发者自己本机验证时）使用：
-   - 测试仓 `ci.yml` 触发条件：`push` 到 `main`、`pull_request` 到 `main`、`workflow_dispatch`（只推 feature 分支**不会**触发 `ci.yml`）
-   - 想先过 CI 再合测试仓 `main` 就开 PR 到 `main` 触发 `pull_request`；也可推分支后合入 `main`，但必须立刻盯 `main` 上的 `CI Build` 绿
+   - 测试仓 `ci.yml` 触发条件：`push` 到任意分支（`branches: ['**']`）、`pull_request` 到 `main`、`workflow_dispatch`
+   - **标准顺序：先推 feature 分支触发云端 `CI Build`，确认绿后再合入测试仓 `main`**；不要把未验证改动直接推上 `main` 再赌 CI
 4. **push → 观察云端 CI** — push 后 GitHub Actions 在云端跑：dotnet build（真编译）+ ModAnalyzers + 白名单 + 本地化 JSON 校验；主仓 `main` 的 push/PR 自动跑 `Docs Verify`（云端 checkout 测试仓 `main` 跑同一套真编译 + 白名单 + 文档 API 自检）
 5. **CI 全绿才算完** — 以 GitHub Actions 上的 `CI Build`（测试仓）与 `Docs Verify`（主仓）全绿为验收凭据，不拿本地编译输出顶替；编译报错 → 按错误修正示例（或修正文档）→ 重推，直到绿色
 6. **示例里踩的坑必须回流** — 真编译暴露的文档 bug/签名差异，当天修进 references + SKILL.md/README 同步
