@@ -3,6 +3,7 @@
 > ⚠️⚠️ **定位红线：本模块是「生态集成参考 + 架构思想库」，不是开发主路线。**
 > 写普通卡牌/遗物/角色 → **一律走 `card/`、`relic/`、`character/` 等主模块**，禁止调用本模块任何 API。
 > 本模块的 API（ComponentPackageApi/ComponentRuntimeApi/CardTinkeringApi 等）是 **AutoAnthony 自有生态契约**，仅在「开发 AutoAnthony 生态集成/随机卡池/卡牌编辑器」场景才可参考；其架构思想（本地化只是输出/冻结注册/概率与数值分离）可作设计借鉴，实现一律回到 sts2.dll 原生 API（硬规则 3）。
+> **纯原生隔离红线**：普通 mod 与 `Sts2ModExamples` 主产物只引用 `sts2.dll` + `0Harmony.dll`（GodotSharp 由 `Godot.NET.Sdk` 提供），**永不引用 `AutoAnthony.dll`**；它只允许出现在测试仓库独立校验工程 `CardgenCheck/CardgenCheck.csproj` 中（`Private=false`、不部署、不进 CI、不编进主 DLL），仅供锁签名。
 
 > 来源：[mewcodex/AutoAnthony](https://github.com/mewcodex/AutoAnthony) 当前复核 v0.3.190（2026-12-30 跟进 HEAD 644a81f；历史基线 v0.3.174 / 6518a31 与 v0.3.147 / 78e6c9d 均保留），STS2 **0.115.x**，**本体纯原生**（只依赖 sts2.dll + GodotSharp + 0Harmony，LangVersion 12 / net9.0）。
 

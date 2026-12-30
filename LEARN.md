@@ -45,19 +45,19 @@
 
 > 覆盖矩阵见 sts2-mod-examples README「覆盖内容」表。新增模块示例时同步更新该表。
 
-> **cardgen（生态参考模块）的双轨验证。** `sts2-mod-examples` 的 `deps/` 只有 `sts2.dll` + `0Harmony.dll`（CI 从 `yehuoshun/STS2-ShunMod` release 下载这两颗），拿不到 AutoAnthony（第三方工坊 mod，无公开分发渠道）——所以 cardgen 示例按**条件编译**接进示例仓库：
+> **cardgen（生态参考模块）的双轨验证与纯原生隔离。** `Sts2ModExamples` 的产物契约是「**纯原生，只引用 `sts2.dll` + `0Harmony.dll`**」（GodotSharp 由 `Godot.NET.Sdk` 提供），主项目永远不引用 `AutoAnthony.dll`；MonoMod 对照示例默认关闭。AutoAnthony（第三方工坊 mod）的 API 签名校验**只**放在测试仓库独立工程 `CardgenCheck/CardgenCheck.csproj` 中：
 >
-> - `Sts2ModExamplesCode/Cardgen/` 两个文件（`CardgenTinkeringFlow.cs` 覆盖 `CardTinkeringApi` v6 + `AutoAnthonyEditorApi` v2；`CardgenPackageRegistration.cs` 覆盖组件包注册七步 + 运行时/展示/关键词路由 + 外部角色 + 原生分解 + freeform 物化 + 设置/平衡监听）
-> - `Sts2ModExamples.csproj`：`AutoAnthonyDir` 从实际找到游戏的 Steam 库根反推 `../../workshop/content/2868840/3786611028`（退回 `SteamLibraryPath`/`AutoSteamPath`）；找到 `AutoAnthony.dll` 就 `<Reference Include="AutoAnthony" Private="false">` 参与编译，找不到就 `<Compile Remove="Sts2ModExamplesCode/Cardgen/**/*.cs" />`
-> - **CI 仍全绿**：构建日志里会打印 `AutoAnthony.dll 未找到 → 跳过 Cardgen 编译`，不会把第三方 DLL 拖进产物
-> - 本机装了 mod：`dotnet build` 就是 cardgen 文档的**真编译验证**——文档写错参数名/类型/重载/大小写，这里直接编不过
-> - 任何机器（含 CI）都能跑的独立验收：`scripts/cardgen-probe/`（`dotnet run -c Release -- --out dump.txt` 后与 `snapshot-<版本>.txt` diff），把 20 个 API 面与 `references/cardgen/*.md` 的签名/版本矩阵逐条对
+> - `CardgenCheck/` 两个文件：`CardgenTinkeringFlow.cs`（`CardTinkeringApi` + `AutoAnthonyEditorApi`）与 `CardgenPackageRegistration.cs`（组件包注册、运行时/展示/关键词路由、外部角色、原生分解等）
+> - **物理隔离**：`Sts2ModExamples.csproj` 显式 `<Compile Remove="CardgenCheck/**/*.cs" />`；校验工程不引用主项目、不被主项目引用、不 `CopyToModsFolder`、**不参与 CI**，因此主 DLL 的 AssemblyRef 不会出现 `AutoAnthony`
+> - 只有显式构建 `dotnet build CardgenCheck/CardgenCheck.csproj -v m`（必要时加 `-p:AutoAnthonyDir=<工坊目录>`）时，才在该独立工程里以 `<Reference Include="AutoAnthony" Private="false">` 对本机 `AutoAnthony.dll` 做编译期签名检查；找不到 DLL 就整体跳过编译项
+> - **真编译判据看日志**：出现 `[cardgen-check] 已找到 AutoAnthony.dll（…）→ 真编译校验参与构建` 才算真编译；出现 `[cardgen-check] 未找到 AutoAnthony.dll → 跳过（未装工坊 mod；这不等于验证通过）` 只是“没验”，不能报绿
+> - 任何机器（含 CI）都能跑的独立探针：`scripts/cardgen-probe/`（`dotnet run -c Release -- --out dump.txt` 后与 `snapshot-<版本>.txt` diff），把 API 面与 `references/cardgen/*.md` 的签名/版本矩阵逐条对；前提仍是探针目标 DLL 版本与文档基线一致
 >
-> 2026-11-20 首跑探针抓到文档真错：`CardTinkeringApi.AnalyzeAtX(GeneratedCard, int resolvedX, bool balancedValues = true)` 被写成第三参 `CardTinkeringEvaluationOptions? options = null`。同批核对确认 `cardgen-api.md` 的 20 面版本矩阵与 DLL 实测**全部一致**。
+> **基线诚实口径**：`CardgenCheck/README.md` 当前记录的编译基线是 **AutoAnthony 0.3.165**；而 `scripts/verify-docs/VerifyDocs.proj` 与 GitHub `Docs Verify` 只验纯原生主项目、白名单和文档 API 自检，**不会替你跑 `CardgenCheck`**。文档升到更新的 AutoAnthony 版本时，源码 diff/文档审计与 v0.3.165 DLL 编译都不能冒充新版本 DLL 真编译；要声明新版本真编译通过，必须在本机同时具备匹配的游戏 `sts2.dll` 与该版本 `AutoAnthony.dll` 跑 `CardgenCheck.csproj`。
 >
-> 2026-11-20 接上条件编译后，真编译又抓到三处只有编译器才认得的差异：① `CardTinkeringApi.Valid`（源码 `:49` 的静态只读「校验通过」结果）**没进 0.3.165 包**——源码快照 ≠ 已发布包，以已装 DLL 为准；② record 的位置参数在元数据里是 PascalCase（`GeneratedCard(Cost:, Type:, Operations:)`），普通类/结构是 camelCase（`ComponentProfileRequest(UnlockComponentRoles:)`），写反编译期报 `CS1739`；③ `AutoAnthonyEditorApi` 的命名空间是 `AutoAnthony`，不是它所在目录名 `ChaosMode`。
+> 2026-11-20 首跑探针与 0.3.165 DLL 真编译曾抓到历史文档真错：`CardTinkeringApi.AnalyzeAtX(GeneratedCard, int resolvedX, bool balancedValues = true)` 被写成第三参 `CardTinkeringEvaluationOptions? options = null`；`CardTinkeringApi.Valid` 只在源码快照存在、未进 0.3.165 包；record 位置参数在元数据里是 PascalCase 而普通类/结构参数是 camelCase（写反报 `CS1739`）；`AutoAnthonyEditorApi` 的命名空间是 `AutoAnthony`，不是所在目录名 `ChaosMode`。（这些是 0.3.165 历史基线结论，不能外推到新版本。）
 >
-> **教训：`dotnet build` 全绿但没把 cardgen 编进去 = 空验证。** 先看构建日志里那条 `AutoAnthony.dll 已找到 / 未找到`，确认这次到底验没验；文档改动必须落在「装了 mod 的机器上编译通过」这一条上。
+> **教训：主项目 `dotnet build` 全绿只证明纯原生示例没坏，不证明 AutoAnthony 生态契约没坏。** 没有 `CardgenCheck.csproj` 的“已找到目标版本 AutoAnthony.dll”编译日志和匹配版本探针结果，就明确写「未做该版本 DLL 真编译」。
 
 ---
 
