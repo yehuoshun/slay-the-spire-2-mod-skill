@@ -1,0 +1,42 @@
+name: Learn Watch
+
+# 定期检测 LEARNED.md「学习登记表」里的活跃仓库：
+# 上游默认分支的 HEAD 比表里记录的版本新，就把该仓库写进 LEARNED.md 的「需学习」章节。
+# 纯 Python 标准库，不装依赖；GitHub API 用 Actions 自带 GITHUB_TOKEN（避免匿名限流）。
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # 每天 09:00（北京时间）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  learn-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan upstream for new commits
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/learn-watch.py --learned LEARNED.md --write
+
+      - name: Commit and push if LEARNED.md changed
+        run: |
+          if git diff --quiet -- LEARNED.md; then
+            echo "LEARNED.md 无变化，跳过提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add LEARNED.md
+          git commit -m "docs: 刷新 LEARNED 需学习章节（上游有新提交）"
+          git push
